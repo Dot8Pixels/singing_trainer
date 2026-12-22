@@ -200,11 +200,13 @@ function draw(){
     g.beginPath()
     g.lineCap='round';g.lineJoin='round'
     g.strokeStyle=color;g.lineWidth=width
-    for(let i=Math.floor(left*25);i<=(left+span)*25+1;i++){
+    let previous
+    for(let i=Math.max(0,Math.floor(left*25)-4);i<=(left+span)*25+4;i++){
       if(values[i]==null)continue
       const point=[x(i/25),y(values[i]+offset)]
-      if(values[i-1]==null || Math.abs(values[i]-values[i-1])>7) g.moveTo(...point)
+      if(previous===undefined || !connectsPitch(i-previous,Math.abs(values[i]-values[previous]))) g.moveTo(...point)
       else g.lineTo(...point)
+      previous=i
     }
     g.stroke()
   }

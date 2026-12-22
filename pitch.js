@@ -49,4 +49,9 @@ function analyze({data:{samples,rate}}){
     return a!==null && b!==null ? [a,v,b].sort((x,y)=>x-y)[1] : v
   }))
 }
-if(typeof module!=='undefined') module.exports=pitch
+// At 25 samples/s, bridge up to three missing frames for nearby pitches.
+// Keep the raw measurements intact for the live readout.
+function connectsPitch(frames, semitones) {
+  return frames===1 ? semitones<=7 : frames<=4 && semitones<=3
+}
+if(typeof module!=='undefined') module.exports=Object.assign(pitch,{connectsPitch})

@@ -1,6 +1,10 @@
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const pitch=require('./pitch')
+assert.ok(pitch.connectsPitch(4,3))
+assert.ok(!pitch.connectsPitch(5,1))
+assert.ok(!pitch.connectsPitch(2,12))
+assert.ok(pitch.connectsPitch(1,7))
 const {pathToFileURL}=require('node:url')
 const rate=48000
 for(const f of [82,110,220,440,880]){
