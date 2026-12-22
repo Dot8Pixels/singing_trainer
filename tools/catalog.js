@@ -1,7 +1,10 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const root=path.resolve(__dirname,'../library')
-const valid=id=>/^[a-z0-9][a-z0-9-]*$/.test(id)
+const valid=id=>/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(id)
+function songId(title){
+  return title.split('·')[0].normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'')
+}
 const write=(file,value)=>fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n')
 function rebuild(){
   fs.mkdirSync(root,{recursive:true})
@@ -18,7 +21,7 @@ function rebuild(){
       if(!valid(alias)||fs.existsSync(path.join(root,alias))||active.has('song-'+alias+'.js'))
         throw Error('Invalid or duplicate previous song ID: '+alias)
       const file='song-'+alias+'.js'
-      fs.writeFileSync(path.join(cache,file),'location.replace("?song='+id+'")')
+      fs.writeFileSync(path.join(cache,file),'location.replace("?song='+encodeURIComponent(id)+'")')
       active.add(file)
     }
     const melody=JSON.parse(read('melody.json'))
@@ -35,9 +38,9 @@ function rebuild(){
   write(path.join(root,'catalog.json'),entries)
   fs.writeFileSync(path.join(cache,'catalog.js'),'window.vocalineSongs='+JSON.stringify(entries))
   for(const file of fs.readdirSync(cache)){
-    if(/^song-[a-z0-9-]+\.js$/.test(file)&&!active.has(file))
+    if(file.startsWith('song-')&&file.endsWith('.js')&&valid(file.slice(5,-3))&&!active.has(file))
       fs.unlinkSync(path.join(cache,file))
   }
 }
-module.exports={root,write,rebuild,valid}
+module.exports={root,write,rebuild,valid,songId}
 if(require.main===module)rebuild()

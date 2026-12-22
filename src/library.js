@@ -3,7 +3,7 @@ function mountLibrary(){
   const dialog=document.createElement('dialog')
   dialog.id='library'
   dialog.setAttribute('aria-labelledby','library-title')
-  dialog.innerHTML='<div class="row spread"><h2 id="library-title">Song library</h2><button aria-label="Close library">✕</button></div><input type="search" placeholder="Search by song or artist" aria-label="Search by song or artist"><div id="songs"></div>'
+  dialog.innerHTML='<div class="row spread"><h2 id="library-title">คลังเพลงซ้อม</h2><button aria-label="ปิดคลังเพลง">✕</button></div><input type="search" placeholder="ค้นหาเพลงหรือศิลปิน" aria-label="ค้นหาเพลงหรือศิลปิน"><div id="songs"></div>'
   const style=document.createElement('style')
   style.textContent=`
     #library{width:min(540px,94vw);max-height:85vh;padding:24px;border:0;border-radius:22px;color:#192f2c;background:#f5f5ef}
@@ -18,7 +18,7 @@ function mountLibrary(){
   document.body.append(dialog)
   const open=document.createElement('button')
   open.id='library-open'
-  open.textContent='♫ Library'
+  open.textContent='♫ คลังเพลง'
   $('load').before(open)
   const search=dialog.querySelector('input')
   const list=$('songs')
@@ -28,23 +28,23 @@ function mountLibrary(){
     const entries=window.vocalineSongs||[]
     const query=search.value.trim().toLowerCase()
     list.replaceChildren()
-    for(const entry of [...entries,{title:'Warm-up in C',file:'index.html',detail:'Sample exercise'}]){
+    for(const entry of [...entries,{title:'วอร์มเสียงในคีย์ C',file:'index.html',detail:'แบบฝึกหัดตัวอย่าง'}]){
       if(!entry.title.toLowerCase().includes(query)) continue
       const link=document.createElement('a')
       link.href=new URL(entry.id?'index.html?song='+encodeURIComponent(entry.id):entry.file,root)
       link.textContent=entry.title
       const info=document.createElement('small')
-      info.textContent=entry.detail||[entry.originalKey?'Original '+entry.originalKey:'Original recording','Backing track included'].join(' · ')
+      info.textContent=entry.detail||[entry.originalKey?'คีย์ต้นฉบับ '+entry.originalKey:'เสียงต้นฉบับ','มีดนตรีล้วน'].join(' · ')
       if(link.href===location.href && $('title').textContent===entry.title){
         link.setAttribute('aria-current','page')
-        info.textContent+=' · Currently practicing'
+        info.textContent+=' · กำลังซ้อม'
         link.onclick=e=>{e.preventDefault();dialog.close()}
       }
       link.append(info)
       list.append(link)
     }
-    if(!list.children.length) list.textContent='No songs found'
-    open.textContent='♫ Library ('+entries.length+')'
+    if(!list.children.length) list.textContent='ไม่พบเพลงที่ค้นหา'
+    open.textContent='♫ คลังเพลง ('+entries.length+')'
   }
   search.oninput=render
   catalog.onload=render

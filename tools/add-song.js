@@ -1,12 +1,13 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const {execFileSync}=require('node:child_process')
-const [id,input,title,original,start='0']=process.argv.slice(2)
-const {root,valid,rebuild}=require('./catalog')
+const [requested,input,title,original,start='0']=process.argv.slice(2)
+const {root,valid,rebuild,songId}=require('./catalog')
+const id=requested==='--auto'?songId(title||''):requested
 const keys='C C# D D# E F F# G G# A A# B'.split(' ')
 if(!valid(id||'') || !title || !keys.includes(original) ||
    !(Number(start)>=0 && Number.isFinite(Number(start))))
-  throw Error('Usage: node tools/add-song.js song-id input.mp4 "Title · Artist" A 36')
+  throw Error('Usage: node tools/add-song.js --auto input.mp4 "ชื่อเพลง · ศิลปิน" A 36')
 fs.mkdirSync(root,{recursive:true})
 const output=path.join(root,id)
 if(fs.existsSync(output)||fs.existsSync(path.join(root,'.cache','song-'+id+'.js'))) throw Error('Choose a new song ID')

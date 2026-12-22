@@ -1,45 +1,47 @@
 # Vocaline
 
-Open [index.html](index.html) in Edge or Chrome. Choose **Library** to open a prepared song or **Import song** for a temporary session. Audio stays on your device.
+เปิด [index.html](index.html) ใน Edge หรือ Chrome เลือก **คลังเพลง** เพื่อเปิดเพลงที่เตรียมไว้ หรือ **นำเข้าเพลง** เพื่อลองซ้อมกับไฟล์ชั่วคราว แอปประมวลผลเสียงบนเครื่อง
 
-- Each library song plays in its original key. **Use backing track** removes the lead vocal while keeping the same melody graph.
-- **Target octave** moves the green melody by an octave without changing playback. Prepared songs start one octave lower on the graph.
-- Wear headphones and select **Turn on mic** to see your voice in yellow. Dotted lines connect gaps and large pitch jumps.
-- Set **A** and **B** during playback, then enable **Loop**. Changing songs clears your microphone trace.
-- Temporary imports estimate pitch from the full mix and may follow instruments. Library songs use a melody extracted from isolated vocals.
+- เพลงในคลังใช้คีย์ต้นฉบับ กด **ใช้ดนตรีล้วน** เพื่อร้องเองโดยคงกราฟทำนองไว้
+- **ระดับเสียงเป้าหมาย** เลื่อนกราฟสีเขียวทีละอ็อกเทฟโดยไม่เปลี่ยนเสียงเพลง เพลงในคลังเริ่มที่ต่ำกว่าต้นฉบับหนึ่งอ็อกเทฟ
+- ใส่หูฟังแล้วกด **เปิดไมค์** เส้นสีเหลืองแสดงเสียงของคุณ เส้นประเชื่อมช่วงที่ตรวจไม่พบเสียงหรือระดับเสียงกระโดด
+- กด **A** ที่ต้นท่อนและ **B** ที่ท้ายท่อน แล้วเปิด **วนซ้ำ** เมื่อเปลี่ยนเพลง เส้นเสียงร้องเดิมจะหายไป
+- ไฟล์ที่นำเข้าชั่วคราววิเคราะห์จากเพลงเต็ม จึงอาจจับเสียงเครื่องดนตรี ส่วนเพลงในคลังใช้กราฟที่วิเคราะห์จากเสียงร้องที่แยกไว้
 
-## Project layout
+## โครงสร้างโปรเจกต์
 
-| Path | Contents |
+| ตำแหน่ง | เนื้อหา |
 | --- | --- |
-| index.html | Shared player for all songs |
-| src/ | Studio, library, pitch detection and styles |
-| tools/ | Offline audio processing and library generation |
-| tests/ | Pitch and browser tests |
-| docs/lessons.md | Singing lesson notes |
-| library/catalog.json | Generated song list |
-| library/crossroads/ | Example song folder with metadata.json, melody.json, original.mp3, instrumental.mp3 and vocals.wav |
-| models/vocal-separation.onnx | Shared vocal separation model |
-| practice/ | Legacy shortcut and local Python environment |
+| index.html | หน้าซ้อมสำหรับทุกเพลง |
+| src/ | ส่วนแสดงผล คลังเพลง และการตรวจจับระดับเสียง |
+| tools/ | เครื่องมือแยกเสียงและจัดเตรียมคลังเพลง |
+| tests/ | การทดสอบระดับเสียงและการทำงานในเบราว์เซอร์ |
+| docs/lessons.md | บันทึกการเรียน |
+| library/catalog.json | รายชื่อเพลงที่สร้างจากโฟลเดอร์เพลง |
+| library/เผื่อเราไม่ต้องลาจากกัน_Crossroads/ | ตัวอย่างโฟลเดอร์เพลง มี metadata.json, melody.json, original.mp3, instrumental.mp3 และ vocals.wav |
+| models/vocal-separation.onnx | โมเดลแยกเสียงที่ใช้ร่วมกันทุกเพลง |
+| practice/ | ทางลัดเดิมและสภาพแวดล้อม Python |
 
-## Add a library song
+## เพิ่มเพลงลงคลัง
 
-Install Node.js, FFmpeg and Python with numpy, scipy and onnxruntime. Place UVR-MDX-NET-Inst_HQ_3.onnx at models/vocal-separation.onnx. The tool uses practice/env/Scripts/python.exe when present, otherwise python on PATH.
+ติดตั้ง Node.js, FFmpeg และ Python พร้อม numpy, scipy และ onnxruntime วาง UVR-MDX-NET-Inst_HQ_3.onnx ที่ models/vocal-separation.onnx โปรแกรมใช้ practice/env/Scripts/python.exe หากมี หรือใช้ python ใน PATH
 
-From the project root, run the following with your song details.
+รันจากโฟลเดอร์หลักของโปรเจกต์ โดยเปลี่ยนข้อมูลตัวอย่างให้ตรงกับเพลง
 
 ~~~powershell
-node tools/add-song.js song-title "D:\Music\song.mp4" "Song title · Artist" A 12
+node tools/add-song.js --auto "D:\Music\song.mp4" "ชื่อเพลง (ชื่ออังกฤษ) · ศิลปิน" A 12
 ~~~
 
-Use the song title as a unique lowercase ID with letters, digits or hyphens. Add the artist or version if titles collide. When renaming a song folder, add its old ID to the optional `previousIds` array in metadata.json and rebuild the catalog to preserve old links. The key is a label only. Use sharp names like "F#". The optional final number sets the starting position in seconds. Refresh Vocaline when processing finishes.
+ตัวเลือก --auto ใช้ชื่อเพลงก่อนเครื่องหมาย · เป็นชื่อโฟลเดอร์ โดยแทนช่องว่างและเครื่องหมายด้วยขีดล่าง เช่น ชื่อเพลง_ชื่ออังกฤษ รองรับอักษรไทยและบันทึกข้อมูลเป็น UTF-8 หากชื่อซ้ำ ให้ระบุชื่อโฟลเดอร์แทน --auto เช่น ชื่อเพลง_ศิลปิน
 
-## Back up or restore songs
+A คือคีย์สำหรับแสดงในคลัง ถ้ามีชาร์ปให้เขียนเช่น "F#" ตัวเลขท้ายคือวินาทีเริ่มซ้อม ค่าเริ่มต้นคือ 0 เมื่อเสร็จให้รีเฟรชหน้าเว็บ
 
-Copy each song folder under library/ to back it up. The app reads a generated script per song from library/.cache/ so it can run directly from disk. After restoring, editing or removing song folders, run `node tools/catalog.js` to rebuild the catalog and playback cache. The melody array contains MIDI pitches at 25 frames per second. Null values mark gaps.
+## สำรองหรือย้ายเพลง
 
-The library, model and Python environment are excluded from Git. Playback needs no AI model. The model is used only to prepare new songs.
+สำรองโฟลเดอร์แต่ละเพลงใน library/ หากเปลี่ยนชื่อโฟลเดอร์ให้เพิ่มชื่อเดิมในรายการ previousIds ของ metadata.json เพื่อให้ลิงก์เดิมยังเปิดได้ หลังย้าย แก้ไข หรือลบเพลงให้รัน node tools/catalog.js เพื่อสร้างรายชื่อและแคชใน library/.cache/ ใหม่ แคชช่วยให้เปิดหน้าเว็บจากไฟล์ได้โดยตรง กราฟเก็บระดับเสียงเป็นเลขโน้ต MIDI วินาทีละ 25 จุด ค่า null หมายถึงช่วงที่ตรวจไม่พบระดับเสียง
 
-## Tests
+Git ไม่นับรวมคลังเพลง โมเดล และสภาพแวดล้อม Python การเล่นเพลงที่เตรียมไว้แล้วไม่ต้องใช้โมเดล
 
-Run npm ci, then npm test. With the local LULA library installed, run npm test -- --practice to check the library and backing track as well. Tests use Edge with simulated microphone input.
+## ทดสอบ
+
+รัน npm ci แล้ว npm test หากมีทั้งสองเพลงในเครื่อง ให้รัน npm test -- --practice --crossroads เพื่อทดสอบการค้นหา ลิงก์เดิม และดนตรีล้วนใน Edge โดยใช้ไมค์จำลอง

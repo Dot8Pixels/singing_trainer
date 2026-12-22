@@ -24,14 +24,14 @@ function demo(){
   }
 }
 function markers(){
-  $('a').textContent='A '+A.toFixed(1)+'s'
-  $('b').textContent='B '+B.toFixed(1)+'s'
+  $('a').textContent='A '+A.toFixed(1)+' วิ'
+  $('b').textContent='B '+B.toFixed(1)+' วิ'
   $('seek').max=song.duration
   pressed('loop',loop)
 }
 function stop(){
   if(source){ source.stop();source.disconnect();source=null }
-  $('play').textContent='▶ Play'
+  $('play').textContent='▶ เล่น'
 }
 function start(){
   ctx.resume()
@@ -46,7 +46,7 @@ function start(){
   source.loopEnd=B
   origin=ctx.currentTime-pos
   source.start(0,pos)
-  $('play').textContent='Ⅱ Pause'
+  $('play').textContent='Ⅱ พัก'
 }
 function jump(t){
   pos=Math.max(0,Math.min(song.duration,t))
@@ -60,7 +60,7 @@ for(const key of ['a','b','loop']) $(key).onclick=()=>{
   if(key==='loop') loop=!loop
   else if(key==='a' && pos<B-.2) A=pos
   else if(key==='b' && pos>A+.2) B=pos
-  else return statusText('Set A at least 0.2 seconds before B.')
+  else return statusText('ตั้งจุด A ก่อนจุด B อย่างน้อย 0.2 วินาที')
   markers()
   if(source) start()
 }
@@ -68,7 +68,7 @@ function micOff(){
   stream?.getTracks().forEach(t=>t.stop())
   stream=analyser=null
   pressed('mic',false)
-  $('mic').textContent='Turn on mic'
+  $('mic').textContent='เปิดไมค์'
 }
 $('mic').onclick=async()=>{
   if(stream) return micOff()
@@ -82,10 +82,10 @@ $('mic').onclick=async()=>{
     ctx.createMediaStreamSource(stream).connect(analyser)
     stream.getAudioTracks()[0].onended=micOff
     pressed('mic',true)
-    $('mic').textContent='● Turn off mic'
+    $('mic').textContent='● ปิดไมค์'
   }catch{
     micOff()
-    statusText('Check your microphone and browser permissions, then try again.')
+    statusText('ตรวจสอบไมค์และสิทธิ์การใช้งานในเบราว์เซอร์ แล้วลองอีกครั้ง')
   }finally{$('mic').disabled=false}
 }
 addEventListener('pagehide',micOff)
@@ -102,7 +102,7 @@ function extract(buffer){
   return new Promise((resolve,reject)=>{
     worker.onerror=reject
     worker.onmessage=({data})=>{
-      if(typeof data==='number') statusText('Analyzing melody '+data+'%')
+      if(typeof data==='number') statusText('กำลังวิเคราะห์ทำนอง '+data+'%')
       else resolve(data)
     }
     worker.postMessage({samples,rate:buffer.sampleRate},[samples.buffer])
@@ -115,12 +115,12 @@ $('file').onchange=async()=>{
   $('file').value=''
   stop()
   $('load').disabled=$('play').disabled=true
-  statusText('Reading file…')
+  statusText('กำลังอ่านไฟล์…')
   try{
     const audio=await ctx.decodeAudioData(await file.arrayBuffer())
     const result=await extract(audio)
     const valid=result.filter(x=>x!=null).sort((a,b)=>a-b)
-    if(!valid.length) return statusText('No pitch detected. Try a file with clearer vocals.')
+    if(!valid.length) return statusText('ตรวจไม่พบระดับเสียง ลองใช้ไฟล์ที่มีเสียงร้องชัดขึ้น')
     notes=result
     center=Math.round(valid[valid.length>>1])
     viewCenter=center
@@ -129,10 +129,10 @@ $('file').onchange=async()=>{
     $('title').textContent=file.name
     A=0; B=song.duration; loop=false; $('shift').value='0'
     pos=0; take=[]; markers()
-    statusText('Melody estimated from the full mix. Instruments may affect the graph.')
+    statusText('กราฟคำนวณจากเพลงเต็ม จึงอาจติดเสียงเครื่องดนตรี')
   }catch(e){
     console.error(e)
-    statusText('Unable to open this file. Try WAV or MP3.')
+    statusText('เปิดไฟล์ไม่ได้ ลองใช้ไฟล์ WAV หรือ MP3')
   }finally{$('load').disabled=$('play').disabled=false}
 }
 let left=0,span=12,viewCenter=center
@@ -228,10 +228,10 @@ function draw(){
 async function openPractice(track){
   const button=document.createElement('button')
   button.id='backing'
-  button.textContent='Use backing track'
+  button.textContent='ใช้ดนตรีล้วน'
   const decode=base64=>ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
   $('load').disabled=$('play').disabled=true
-  statusText('Loading practice track…')
+  statusText('กำลังโหลดเพลงซ้อม…')
   try{
     const mix=await decode(track.original)
     const backing=await decode(track.originalBacking)
@@ -245,31 +245,31 @@ async function openPractice(track){
     $('shift').parentElement.after(button)
     button.onclick=()=>{
       song=song===mix?backing:mix
-      button.textContent=song===mix?'Use backing track':'Restore vocals'
+      button.textContent=song===mix?'ใช้ดนตรีล้วน':'เปิดเสียงร้องต้นฉบับ'
       pressed('backing',song===backing)
       if(source) start()
     }
-    statusText('The melody comes from AI-isolated vocals. Some speech or instruments may still appear.')
+    statusText('กราฟทำนองมาจากเสียงร้องที่ AI แยกไว้ บางช่วงอาจมีเสียงพูดหรือดนตรีปน')
     markers()
   }catch(e){
     console.error(e)
     demo()
-    statusText('Unable to load the practice track. Try importing the song again.')
+    statusText('โหลดเพลงซ้อมไม่ได้ ลองนำเข้าเพลงอีกครั้ง')
   }finally{
     $('load').disabled=$('play').disabled=false
   }
 }
 const songId=new URLSearchParams(location.search).get('song')
-if(songId && /^[a-z0-9][a-z0-9-]*$/.test(songId)){
+if(songId && /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(songId)){
   $('load').disabled=$('play').disabled=true
-  statusText('Loading practice track…')
+  statusText('กำลังโหลดเพลงซ้อม…')
   const script=document.createElement('script')
-  script.src='library/.cache/song-'+songId+'.js'
+  script.src='library/.cache/song-'+encodeURIComponent(songId)+'.js'
   script.onload=()=>{if(window.practiceTrack)openPractice(window.practiceTrack)}
   script.onerror=()=>{
     demo()
     $('load').disabled=$('play').disabled=false
-    statusText('Song unavailable. Choose another song or rebuild the library.')
+    statusText('ไม่พบเพลงนี้ ลองเลือกเพลงอื่นหรือสร้างคลังเพลงใหม่')
   }
   document.head.append(script)
 }
