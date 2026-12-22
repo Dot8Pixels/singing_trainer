@@ -15,3 +15,23 @@
 ## ทดสอบ
 
 ใช้ Node.js และ Microsoft Edge รัน npm ci แล้ว node test.js เพื่อทดสอบด้วย WAV สังเคราะห์และไมค์จำลอง
+
+## เปิดชุดซ้อมที่เตรียมไว้
+
+เปิด practice/index.html จากโฟลเดอร์โปรเจกต์เดิม ปุ่ม **ร้องกับดนตรี** สลับแทร็กโดยไม่เปลี่ยนตำแหน่งเพลง ปรับเป้าหมายเริ่มต้นลงหนึ่งอ็อกเทฟ ไฟล์เพลงและหน้าเฉพาะเพลงใน practice/ เก็บไว้เฉพาะเครื่อง
+
+### สร้างชุดใหม่สำหรับเพลงคีย์ A ไป C
+
+ใช้ Python 3.12 พร้อม numpy scipy onnxruntime, Node.js และ FFmpeg ที่รองรับ rubberband เตรียมโฟลเดอร์ practice และวางโมเดล UVR-MDX-NET-Inst_HQ_3.onnx ในชื่อ practice/model.onnx คำสั่งนี้ใช้ชื่อไฟล์ชุดเดิม ควรเก็บสำเนาชุดก่อนหน้าถ้าต้องการใช้ต่อ
+
+~~~powershell
+ffmpeg -i input.mp4 -vn -ar 44100 -ac 2 -acodec pcm_f32le practice/mix.wav
+python separate.py
+ffmpeg -i practice/mix.wav -af "rubberband=pitch=1.189207" -b:a 192k practice/C.mp3
+ffmpeg -i practice/instrumental.wav -af "rubberband=pitch=1.189207" -b:a 192k practice/backing.mp3
+ffmpeg -i practice/vocal.wav -ac 1 -ar 8000 -f f32le practice/voice.f32
+node prepare.js "ชื่อเพลง · คีย์ C" 3 0
+node test.js --practice
+~~~
+
+เลข 3 คือจำนวนครึ่งเสียงที่ยกกราฟให้ตรงกับไฟล์เพลงที่ปรับแล้ว เลขท้ายคือวินาทีเริ่มเล่น

@@ -46,6 +46,19 @@ async function test(){
     await page.setViewportSize({width:375,height:800})
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=375))
     console.log('Passed pitch, import, guide, mic, loop and mobile checks')
+    if(process.argv.includes('--practice')){
+      page.setDefaultTimeout(30000)
+      await page.goto(pathToFileURL('practice/index.html').href)
+      await page.waitForSelector('#backing')
+      assert.equal(await page.inputValue('#shift'),'-12')
+      console.log(await page.evaluate(()=>[song.duration,notes.filter(Boolean).length,pos]))
+      await page.click('#play')
+      await page.waitForFunction(()=>pos>window.practiceTrack.start+.3)
+      await page.click('#backing')
+      await page.waitForFunction(()=>source && pos>window.practiceTrack.start+.8)
+      assert.equal(await page.getAttribute('#backing','aria-pressed'),'true')
+      console.log('Passed prepared track playback and backing switch')
+    }
   }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

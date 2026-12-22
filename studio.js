@@ -130,6 +130,7 @@ $('file').onchange=async()=>{
     center=Math.round(valid[valid.length>>1])
     viewCenter=center
     if(!guide){
+      $('backing')?.remove()
       song=audio
       $('title').textContent=file.name
       A=0; B=song.duration; loop=false; $('shift').value='0'
@@ -212,6 +213,41 @@ function draw(){
   g.fillStyle='white';g.fillRect(x(pos),0,1.5,h)
   g.restore()
 }
-demo()
+async function openPractice(track){
+  const button=document.createElement('button')
+  button.id='backing'
+  button.textContent='ร้องกับดนตรี'
+  const decode=base64=>ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
+  $('load').disabled=$('guide').disabled=$('play').disabled=true
+  statusText('กำลังเปิดเพลงซ้อม…')
+  try{
+    const mix=await decode(track.mix)
+    const backing=await decode(track.backing)
+    song=mix
+    B=Math.min(mix.duration,backing.duration)
+    pos=Math.min(track.start,B)
+    notes=track.melody
+    viewCenter=center=track.center
+    $('title').textContent=track.title
+    $('shift').value='-12'
+    $('guide').before(button)
+    button.onclick=()=>{
+      song=song===mix?backing:mix
+      button.textContent=song===mix?'ร้องกับดนตรี':'ฟังพร้อมเสียงร้อง'
+      pressed('backing',song===backing)
+      if(source) start()
+    }
+    statusText('กราฟจากเสียงร้องที่ AI แยกไว้ · อาจมีเสียงพูดหรือดนตรีติดมาบางช่วง')
+    markers()
+  }catch(e){
+    console.error(e)
+    demo()
+    statusText('เปิดเพลงซ้อมไม่ได้ ลองนำเข้าเพลงอีกครั้ง')
+  }finally{
+    $('load').disabled=$('guide').disabled=$('play').disabled=false
+  }
+}
+if(window.practiceTrack) openPractice(window.practiceTrack)
+else demo()
 markers()
 draw()
