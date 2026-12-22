@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const pitch=require('../src/pitch')
-const [title,start='0',originalKey,output]=process.argv.slice(2)
-if(!output) throw Error('Use node tools/add-song.js')
+const [title,start='0',originalKey]=process.argv.slice(2)
+if(!originalKey) throw Error('Use node tools/add-song.js')
 const data=fs.readFileSync('voice.f32')
 const samples=new Float32Array(data.buffer,data.byteOffset,data.length/4)
 const raw=[]
@@ -17,9 +17,6 @@ const melody=raw.map((v,i)=>{
 })
 const valid=melody.filter(Boolean).sort((a,b)=>a-b)
 if(!valid.length) throw Error('No pitches detected')
-const session={
-  originalKey, title, melody, start:Number(start),center:Math.round(valid[valid.length>>1]),
-  original:fs.readFileSync('mix.mp3','base64'),
-  originalBacking:fs.readFileSync('backing.mp3','base64')
-}
-require('./page')(session,output)
+const {write}=require('./catalog')
+write('metadata.json',{originalKey,title,start:Number(start),center:Math.round(valid[valid.length>>1])})
+write('melody.json',melody)

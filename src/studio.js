@@ -259,7 +259,20 @@ async function openPractice(track){
     $('load').disabled=$('play').disabled=false
   }
 }
-if(window.practiceTrack) openPractice(window.practiceTrack)
+const songId=new URLSearchParams(location.search).get('song')
+if(songId && /^[a-z0-9][a-z0-9-]*$/.test(songId)){
+  $('load').disabled=$('play').disabled=true
+  statusText('Loading practice track…')
+  const script=document.createElement('script')
+  script.src='library/.cache/song-'+songId+'.js'
+  script.onload=()=>openPractice(window.practiceTrack)
+  script.onerror=()=>{
+    demo()
+    $('load').disabled=$('play').disabled=false
+    statusText('Song unavailable. Choose another song or rebuild the library.')
+  }
+  document.head.append(script)
+}
 else demo()
 markers()
 draw()

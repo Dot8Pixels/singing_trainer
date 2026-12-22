@@ -23,7 +23,7 @@ function mountLibrary(){
   const search=dialog.querySelector('input')
   const list=$('songs')
   const catalog=document.createElement('script')
-  catalog.src=new URL('practice/catalog.js',root)
+  catalog.src=new URL('library/.cache/catalog.js',root)
   function render(){
     const entries=window.vocalineSongs||[]
     const query=search.value.trim().toLowerCase()
@@ -31,10 +31,10 @@ function mountLibrary(){
     for(const entry of [...entries,{title:'Warm-up in C',file:'index.html',detail:'Sample exercise'}]){
       if(!entry.title.toLowerCase().includes(query)) continue
       const link=document.createElement('a')
-      link.href=new URL(entry.file,root)
+      link.href=new URL(entry.id?'index.html?song='+encodeURIComponent(entry.id):entry.file,root)
       link.textContent=entry.title
       const info=document.createElement('small')
-      info.textContent=entry.detail
+      info.textContent=entry.detail||'Original '+entry.originalKey+' · Backing track included'
       if(link.href===location.href && $('title').textContent===entry.title){
         link.setAttribute('aria-current','page')
         info.textContent+=' · Currently practicing'

@@ -1,11 +1,10 @@
 import sys
-from pathlib import Path
 import numpy as np, onnxruntime as ort
 from scipy import signal
 from scipy.io import wavfile
 opt=ort.SessionOptions()
 opt.intra_op_num_threads=4
-s=ort.InferenceSession(str(Path(sys.argv[1])/'model.onnx'),opt)
+s=ort.InferenceSession(sys.argv[1],opt)
 rate,x=wavfile.read('mix.wav')
 n=6144
 hop=1024

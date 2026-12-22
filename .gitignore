@@ -1,2 +1,5 @@
 node_modules/
 practice/
+library/
+models/
+.venv/

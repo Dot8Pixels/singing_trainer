@@ -12,16 +12,19 @@ Open [index.html](index.html) in Edge or Chrome. Choose **Library** to open a pr
 
 | Path | Contents |
 | --- | --- |
-| index.html | Main page and template for library songs |
+| index.html | Shared player for all songs |
 | src/ | Studio, library, pitch detection and styles |
 | tools/ | Offline audio processing and library generation |
 | tests/ | Pitch and browser tests |
 | docs/lessons.md | Singing lesson notes |
-| practice/ | Local songs, catalog, model and Python environment, excluded from Git |
+| library/catalog.json | Generated song list |
+| library/lula/ | Example song folder with metadata.json, melody.json, original.mp3, instrumental.mp3 and vocals.wav |
+| models/vocal-separation.onnx | Shared vocal separation model |
+| practice/ | Legacy shortcut and local Python environment |
 
 ## Add a library song
 
-Install Node.js, FFmpeg and Python with numpy, scipy and onnxruntime. Place UVR-MDX-NET-Inst_HQ_3.onnx at practice/model.onnx. The tool uses practice/env/Scripts/python.exe when present, otherwise python on PATH.
+Install Node.js, FFmpeg and Python with numpy, scipy and onnxruntime. Place UVR-MDX-NET-Inst_HQ_3.onnx at models/vocal-separation.onnx. The tool uses practice/env/Scripts/python.exe when present, otherwise python on PATH.
 
 From the project root, run the following with your song details.
 
@@ -31,7 +34,11 @@ node tools/add-song.js song-02 "D:\Music\song.mp4" "Song title · Artist" A 12
 
 Use a unique lowercase ID with letters, digits or hyphens. The key is a label only. Use sharp names like "F#". The optional final number sets the starting position in seconds. Refresh Vocaline when processing finishes.
 
-To move your library, copy practice/*.html, practice/*.song.json and practice/catalog.js alongside the app.
+## Back up or restore songs
+
+Copy each song folder under library/ to back it up. The app reads a generated script per song from library/.cache/ so it can run directly from disk. After restoring, editing or removing song folders, run `node tools/catalog.js` to rebuild the catalog and playback cache. The melody array contains MIDI pitches at 25 frames per second. Null values mark gaps.
+
+The library, model and Python environment are excluded from Git. Playback needs no AI model. The model is used only to prepare new songs.
 
 ## Tests
 
