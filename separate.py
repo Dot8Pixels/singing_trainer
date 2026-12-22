@@ -1,10 +1,12 @@
+import sys
+from pathlib import Path
 import numpy as np, onnxruntime as ort
 from scipy import signal
 from scipy.io import wavfile
 opt=ort.SessionOptions()
 opt.intra_op_num_threads=4
-s=ort.InferenceSession('practice/model.onnx',opt)
-rate,x=wavfile.read('practice/mix.wav')
+s=ort.InferenceSession(str(Path(sys.argv[1])/'model.onnx'),opt)
+rate,x=wavfile.read('mix.wav')
 n=6144
 hop=1024
 size=255*hop
@@ -21,5 +23,5 @@ for i in range(0,len(x),step):
     inst=signal.istft(spec/(n/2),nperseg=n,noverlap=n-hop)[1].T
     out[i:i+step]=inst[pad:pad+min(step,len(x)-i)]
     if i% (step*10)==0:print(i/len(x),flush=True)
-wavfile.write('practice/instrumental.wav',rate,out)
-wavfile.write('practice/vocal.wav',rate,x-out*1.02)
+wavfile.write('instrumental.wav',rate,out)
+wavfile.write('vocal.wav',rate,x-out*1.02)

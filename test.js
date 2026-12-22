@@ -52,7 +52,9 @@ async function test(){
     console.log('Passed pitch, import, guide, mic, loop and mobile checks')
     if(process.argv.includes('--practice')){
       page.setDefaultTimeout(30000)
-      await page.goto(pathToFileURL('practice/index.html').href)
+      await page.click('#library-open')
+      await page.fill('#library input','lula')
+      await page.click('#songs a')
       await page.waitForSelector('#backing')
       assert.equal(await page.inputValue('#shift'),'-12')
       console.log(await page.evaluate(()=>[song.duration,notes.filter(Boolean).length,pos]))
@@ -68,6 +70,9 @@ async function test(){
       await page.selectOption('#key','A')
       assert.ok(await page.evaluate(()=>source.buffer===originalSong && notes.find(Boolean)===firstPitch))
       console.log('Passed prepared track playback and backing switch')
+      await page.click('#library-open')
+      await page.click('#songs a[href$="/index.html"]:not([aria-current])')
+      await page.waitForURL(pathToFileURL('index.html').href)
     }
   }finally{await browser.close()}
 }
