@@ -1,8 +1,8 @@
 const fs=require('node:fs')
 const path=require('node:path')
-const dir=path.join(__dirname,'practice')
-function register(id,title,original,training){
-  const entry={title,file:'practice/'+id+'.html',detail:'Original '+original+' · Practice '+training+' · Backing track included'}
+const dir=path.join(__dirname,'..','practice')
+function register(id,title,original){
+  const entry={title,file:'practice/'+id+'.html',detail:'Original '+original+' · Backing track included'}
   fs.writeFileSync(path.join(dir,id+'.song.json'),JSON.stringify(entry),{flag:'wx'})
   const songs=fs.readdirSync(dir).filter(name=>name.endsWith('.song.json'))
     .map(name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8')))

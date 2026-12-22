@@ -1,0 +1,28 @@
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5vw 32px;max-width:1280px;background:#f5f5ef;color:#192f2c;font:16px/1.55 "Leelawadee UI",sans-serif}
+header,.row,nav,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.spread,footer{justify-content:space-between}
+header{padding:24px 0;border-bottom:1px solid #d8ded7}
+strong{font:bold 25px Arial;letter-spacing:-1px}
+strong svg{vertical-align:middle;margin-right:9px}
+small,footer{color:#516965;font-size:14px}
+button,select{cursor:pointer;background:white;border:1px solid #ced7d2;padding:9px 16px;border-radius:12px;font:inherit;color:inherit;font-weight:600}
+button:hover,select:hover{border-color:#148674}
+button:disabled{opacity:.55;cursor:wait}
+.primary,[aria-pressed=true]{background:#08685a;color:white;border-color:#08685a}
+h1{font-size:clamp(23px,4vw,34px);margin:3px 0;overflow-wrap:anywhere}
+section{margin:27px 0 18px}
+.tag{font:bold 12px Arial;color:#147967;letter-spacing:2px}
+main{border-radius:22px;background:#132e30;color:white;padding:21px 24px;box-shadow:0 10px 28px #15343212}
+main .row{font-size:14px}
+b{font-family:Consolas,monospace;font-size:18px}
+canvas{display:block;width:100%;height:clamp(245px,37vh,410px);margin:12px 0;cursor:crosshair}
+input{accent-color:#38be9e;cursor:pointer}
+#seek{width:100%;margin:0}
+nav{margin:16px 0 0;border-top:1px solid #375152;padding-top:17px}
+nav button{background:#254143;color:white;border:1px solid #46605c}
+#play{background:#82ebcb;color:#102f29;min-width:110px}
+nav [aria-pressed=true]{background:#ffce84;color:#14322b}
+aside{background:white;border:1px solid #dde2dc;padding:17px 22px;border-radius:17px;margin:20px 0}
+footer{align-items:baseline}
+@media(max-width:640px){main,aside{padding:14px}button,select{padding:8px 11px}nav,.row{gap:9px}header small{display:none}}

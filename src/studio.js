@@ -6,7 +6,7 @@ $('volume').oninput=()=>gain.gain.value=+$('volume').value
 $('volume').oninput()
 let song=ctx.createBuffer(1,ctx.sampleRate*16,ctx.sampleRate)
 let notes=[],take=[],source,origin,pos=0,A=0,B=16,loop=false,center=56
-let stream,analyser,frame,last=-1,guide=false
+let stream,analyser,frame,last=-1
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const name=n=>n==null?'–':'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[Math.round(n)%12]+(Math.floor(Math.round(n)/12)-1)
 const statusText=s=>$('status').textContent=s
@@ -108,40 +108,32 @@ function extract(buffer){
     worker.postMessage({samples,rate:buffer.sampleRate},[samples.buffer])
   }).finally(()=>worker.terminate())
 }
-for(const id of ['load','guide']) $(id).onclick=()=>{
-  guide=id==='guide'
-  $('file').click()
-}
+$('load').onclick=()=>$('file').click()
 $('file').onchange=async()=>{
   const file=$('file').files[0]
   if(!file) return
   $('file').value=''
   stop()
-  $('load').disabled=$('guide').disabled=$('play').disabled=true
+  $('load').disabled=$('play').disabled=true
   statusText('Reading file…')
   try{
     const audio=await ctx.decodeAudioData(await file.arrayBuffer())
-    if(guide && Math.abs(audio.duration-song.duration)>1)
-      return statusText('Choose a vocal guide with the same start time and duration as the song.')
     const result=await extract(audio)
     const valid=result.filter(x=>x!=null).sort((a,b)=>a-b)
     if(!valid.length) return statusText('No pitch detected. Try a file with clearer vocals.')
     notes=result
     center=Math.round(valid[valid.length>>1])
     viewCenter=center
-    if(!guide){
-      $('backing')?.remove()
-      $('key')?.remove()
-      song=audio
-      $('title').textContent=file.name
-      A=0; B=song.duration; loop=false; $('shift').value='0'
-    }
+    $('backing')?.remove()
+    song=audio
+    $('title').textContent=file.name
+    A=0; B=song.duration; loop=false; $('shift').value='0'
     pos=0; take=[]; markers()
-    statusText(guide?'Melody from '+file.name:'The graph may follow instruments. For better results, load a vocal guide synced to the song.')
+    statusText('Melody estimated from the full mix. Instruments may affect the graph.')
   }catch(e){
     console.error(e)
     statusText('Unable to open this file. Try WAV or MP3.')
-  }finally{$('load').disabled=$('guide').disabled=$('play').disabled=false}
+  }finally{$('load').disabled=$('play').disabled=false}
 }
 let left=0,span=12,viewCenter=center
 canvas.onclick=e=>jump(left+span*(e.offsetX-40)/(canvas.clientWidth-50))
@@ -238,36 +230,19 @@ async function openPractice(track){
   button.id='backing'
   button.textContent='Use backing track'
   const decode=base64=>ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
-  $('load').disabled=$('guide').disabled=$('play').disabled=true
+  $('load').disabled=$('play').disabled=true
   statusText('Loading practice track…')
   try{
-    const original=track.originalKey||'A',training=track.trainingKey||'C'
-    const versions={[original]:[await decode(track.original),await decode(track.originalBacking)]}
-    if(training!==original) versions[training]=[await decode(track.mix),await decode(track.backing)]
-    const key=document.createElement('select')
-    key.id='key'
-    key.setAttribute('aria-label','Song key')
-    key.add(new Option('Key '+original+' · Original',original))
-    if(training!==original) key.add(new Option('Key '+training+' · Practice',training))
-    let [mix,backing]=versions[original]
+    const mix=await decode(track.original)
+    const backing=await decode(track.originalBacking)
     song=mix
-    B=Math.min(...Object.values(versions).flat().map(audio=>audio.duration))
+    B=Math.min(mix.duration,backing.duration)
     pos=Math.min(track.start,B)
-    key.onchange=()=>{
-      const instrumental=song===backing
-      const offset=key.value===original?track.semitones:0
-      notes=track.melody.map(n=>n==null?null:n-offset)
-      viewCenter=center=track.center-offset
-      take=[]
-      mix=versions[key.value][0]
-      backing=versions[key.value][1]
-      song=instrumental?backing:mix
-      if(source) start()
-    }
-    key.onchange()
+    notes=track.melody
+    viewCenter=center=track.center
     $('title').textContent=track.title
     $('shift').value='-12'
-    $('guide').before(key,button)
+    $('shift').parentElement.after(button)
     button.onclick=()=>{
       song=song===mix?backing:mix
       button.textContent=song===mix?'Use backing track':'Restore vocals'
@@ -281,65 +256,10 @@ async function openPractice(track){
     demo()
     statusText('Unable to load the practice track. Try importing the song again.')
   }finally{
-    $('load').disabled=$('guide').disabled=$('play').disabled=false
+    $('load').disabled=$('play').disabled=false
   }
 }
 if(window.practiceTrack) openPractice(window.practiceTrack)
 else demo()
 markers()
 draw()
-function mountLibrary(){
-  const root=new URL('.',document.currentScript.src)
-  const dialog=document.createElement('dialog')
-  dialog.id='library'
-  dialog.setAttribute('aria-labelledby','library-title')
-  dialog.innerHTML='<div class="row spread"><h2 id="library-title">Song library</h2><button aria-label="Close library">✕</button></div><input type="search" placeholder="Search by song or artist" aria-label="Search by song or artist"><div id="songs"></div>'
-  const style=document.createElement('style')
-  style.textContent=`
-    #library{width:min(540px,94vw);max-height:85vh;padding:24px;border:0;border-radius:22px;color:#192f2c;background:#f5f5ef}
-    #library::backdrop{background:#0b2728a6}
-    #library h2{margin:0;font-size:23px}
-    #library input{width:100%;padding:12px;border:1px solid #cad8d3;border-radius:12px;font:inherit;margin:18px 0;cursor:text}
-    #songs a{display:block;text-decoration:none;color:inherit;background:white;border:1px solid #d7e1db;border-radius:14px;padding:15px;margin:9px 0;font-weight:600;overflow-wrap:anywhere}
-    #songs a:hover,#songs a[aria-current]{border-color:#087461;background:#e4f6ee}
-    #songs small{display:block;font-weight:400;margin-top:4px}
-  `
-  document.head.append(style)
-  document.body.append(dialog)
-  const open=document.createElement('button')
-  open.id='library-open'
-  open.textContent='♫ Library'
-  $('load').before(open)
-  const search=dialog.querySelector('input')
-  const list=$('songs')
-  const catalog=document.createElement('script')
-  catalog.src=new URL('practice/catalog.js',root)
-  function render(){
-    const entries=window.vocalineSongs||[]
-    const query=search.value.trim().toLowerCase()
-    list.replaceChildren()
-    for(const entry of [...entries,{title:'Warm-up in C',file:'index.html',detail:'Sample exercise'}]){
-      if(!entry.title.toLowerCase().includes(query)) continue
-      const link=document.createElement('a')
-      link.href=new URL(entry.file,root)
-      link.textContent=entry.title
-      const info=document.createElement('small')
-      info.textContent=entry.detail
-      if(link.href===location.href && $('title').textContent===entry.title){
-        link.setAttribute('aria-current','page')
-        info.textContent+=' · Currently practicing'
-        link.onclick=e=>{e.preventDefault();dialog.close()}
-      }
-      link.append(info)
-      list.append(link)
-    }
-    if(!list.children.length) list.textContent='No songs found'
-    open.textContent='♫ Library ('+entries.length+')'
-  }
-  search.oninput=render
-  catalog.onload=render
-  document.head.append(catalog)
-  open.onclick=()=>{search.value='';render();dialog.showModal();search.focus()}
-  dialog.querySelector('button').onclick=()=>dialog.close()
-}
-mountLibrary()

@@ -1,33 +1,38 @@
 # Vocaline
 
-เปิด index.html ด้วย Edge หรือ Chrome บนคอมพิวเตอร์ได้โดยตรง ไม่ต้องติดตั้งแพ็กเกจเพื่อซ้อม
+Open [index.html](index.html) in Edge or Chrome. Choose **Library** to open a prepared song or **Import song** for a temporary session. Audio stays on your device.
 
-1. เล่นตัวอย่าง หรือเลือก **นำเข้าเพลง** แล้วรอให้วิเคราะห์เสร็จ
-2. ถ้ามีไฟล์เสียงร้องเดี่ยวที่เริ่มพร้อมเพลงและยาวเท่ากัน เลือก **ใช้ไฟล์เสียงร้องแยก** เพื่อเปลี่ยนกราฟโดยคงเสียงเพลงเดิมไว้
-3. คลิกกราฟหรือเลื่อนแถบเวลา กด A ที่ต้นท่อน กด B ที่ท้ายท่อน แล้วเปิดวนซ้ำ
-4. ใส่หูฟัง เปิดไมค์ อนุญาตการเข้าถึง แล้วกดเล่น ลองพูดตามทำนองสั้น ๆ ดูทิศทางเส้นสีเหลืองเทียบกับสีเขียว
-5. กดพักเพื่อดูกราฟ กดปิดไมค์เพื่อหยุดรับเสียง เมื่อซ้อมซ้ำ เส้นใหม่จะแทนเส้นเดิมในช่วงที่ร้อง เปิดไฟล์ใหม่หรือรีเฟรชจะล้างผลทั้งหมด
+- Each library song plays in its original key. **Use backing track** removes the lead vocal while keeping the same melody graph.
+- **Target octave** moves the green melody by an octave without changing playback. Prepared songs start one octave lower on the graph.
+- Wear headphones and select **Turn on mic** to see your voice in yellow. Dotted lines connect gaps and large pitch jumps.
+- Set **A** and **B** during playback, then enable **Loop**. Changing songs clears your microphone trace.
+- Temporary imports estimate pitch from the full mix and may follow instruments. Library songs use a melody extracted from isolated vocals.
 
-กราฟใช้การหาคาบของเสียงเด่นทุก 40 มิลลิวินาที อาจจับเครื่องดนตรี ผิดอ็อกเทฟ หรือเว้นช่วงเสียงพูดที่ไม่มีระดับเสียงชัดเจนได้ ไม่มีระบบแยกเสียงอัตโนมัติ การแสดงผลอาจหน่วงตามอุปกรณ์ แอปไม่บันทึกเสียงไมค์เป็นไฟล์และไม่อัปโหลดเสียง
+## Project layout
 
-เลือก **♫ คลังเพลง** จากหน้าหลักหรือหน้าซ้อม ค้นหาชื่อเพลงหรือศิลปิน แล้วคลิกเพื่อเปลี่ยนเพลง การเปลี่ยนเพลงจะเริ่มหน้าซ้อมใหม่และล้างเส้นไมค์เดิม ปุ่มนำเข้าเพลงใช้สำหรับลองไฟล์ชั่วคราว
+| Path | Contents |
+| --- | --- |
+| index.html | Main page and template for library songs |
+| src/ | Studio, library, pitch detection and styles |
+| tools/ | Offline audio processing and library generation |
+| tests/ | Pitch and browser tests |
+| docs/lessons.md | Singing lesson notes |
+| practice/ | Local songs, catalog, model and Python environment, excluded from Git |
 
-## เพิ่มเพลงลงคลังถาวรบนเครื่อง
+## Add a library song
 
-ใช้ Node.js, FFmpeg ที่รองรับ rubberband และ Python พร้อม numpy scipy onnxruntime วาง UVR-MDX-NET-Inst_HQ_3.onnx ที่ practice/model.onnx โปรแกรมจะใช้ practice/env/Scripts/python.exe ถ้ามี หรือใช้ python ใน PATH
+Install Node.js, FFmpeg and Python with numpy, scipy and onnxruntime. Place UVR-MDX-NET-Inst_HQ_3.onnx at practice/model.onnx. The tool uses practice/env/Scripts/python.exe when present, otherwise python on PATH.
 
-รันจากโฟลเดอร์โปรเจกต์ โดยเปลี่ยนค่าตัวอย่างเป็นข้อมูลเพลงใหม่
+From the project root, run the following with your song details.
 
 ~~~powershell
-node add-song.js song-02 "D:\Music\song.mp4" "ชื่อเพลง · ศิลปิน" G A 12
+node tools/add-song.js song-02 "D:\Music\song.mp4" "Song title · Artist" A 12
 ~~~
 
-- ใช้รหัสเพลงใหม่ที่ประกอบด้วย a-z ตัวเลข และขีดกลาง เช่น song-02 รหัสซ้ำจะถูกปฏิเสธ
-- G คือคีย์เดิม A คือคีย์ซ้อม ใช้ชื่อคีย์แบบชาร์ป เช่น "F#" ระบบเลือกช่วงเลื่อนที่ใกล้ที่สุด ใช้คีย์เดียวกันได้
-- 12 คือวินาทีเริ่มซ้อม ค่าเริ่มต้นคือ 0
-- โปรแกรมจะแยกเสียงร้อง เตรียมดนตรี สร้างกราฟ และเพิ่มเพลงลงคลัง เมื่อเสร็จให้รีเฟรชหน้าเว็บ
-- สำรองไฟล์ practice/*.html, practice/*.song.json และ practice/catalog.js เมื่อต้องการย้ายคลังไปเครื่องอื่น ไฟล์เหล่านี้อยู่นอก Git
+Use a unique lowercase ID with letters, digits or hyphens. The key is a label only. Use sharp names like "F#". The optional final number sets the starting position in seconds. Refresh Vocaline when processing finishes.
 
-## ทดสอบ
+To move your library, copy practice/*.html, practice/*.song.json and practice/catalog.js alongside the app.
 
-รัน npm ci แล้ว node test.js สำหรับชุดทดสอบทั่วไป หรือ node test.js --practice เมื่อมีเพลง LULA ในคลัง ใช้ Edge กับไมค์จำลอง
+## Tests
+
+Run npm ci, then npm test. With the local LULA library installed, run npm test -- --practice to check the library and backing track as well. Tests use Edge with simulated microphone input.
