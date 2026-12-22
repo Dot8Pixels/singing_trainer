@@ -6,6 +6,7 @@ $('volume').oninput=()=>gain.gain.value=+$('volume').value
 $('volume').oninput()
 let song=ctx.createBuffer(1,ctx.sampleRate*16,ctx.sampleRate)
 let notes=[],take=[],source,origin,pos=0,A=0,B=16,loop=false,center=56
+let harmony=null
 let stream,analyser,frame,last=-1
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const name=n=>n==null?'–':'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[Math.round(n)%12]+(Math.floor(Math.round(n)/12)-1)
@@ -125,6 +126,9 @@ $('file').onchange=async()=>{
     center=Math.round(valid[valid.length>>1])
     viewCenter=center
     $('backing')?.remove()
+    $('duet')?.remove()
+    $('harmony')?.remove()
+    harmony=null
     song=audio
     $('title').textContent=file.name
     A=0; B=song.duration; loop=false; $('shift').value='0'
@@ -207,7 +211,9 @@ function draw(){
       }else if(connectsPitch(i-previous,Math.abs(values[i]-values[previous]))){
         solid.lineTo(u,v)
       }else{
-        gaps.moveTo(px,py);gaps.lineTo(u,v)
+        if(values!==harmony || i-previous<=6){
+          gaps.moveTo(px,py);gaps.lineTo(u,v)
+        }
         dot(px,py);dot(u,v)
         solid.moveTo(u,v)
       }
@@ -221,9 +227,38 @@ function draw(){
     g.restore()
   }
   trace(notes,shift,'#80eace',4,true)
+  if(harmony) trace(harmony,shift,'#bdaaff',3)
   trace(take,0,'#ffce84',3)
   g.fillStyle='white';g.fillRect(x(pos),0,1.5,h)
   g.restore()
+}
+function setupDuet(track){
+  const {main,harmony:second}=track.duet
+  const selector=document.createElement('select')
+  selector.id='duet'
+  selector.setAttribute('aria-label','เลือกแนวร้อง')
+  for(const [id,label] of Object.entries({both:'แสดงสองแนว',high:'ซ้อมแนวสูง',low:'ซ้อมแนวต่ำ',old:'เทียบกราฟเดิม'}))
+    selector.add(new Option(label,id))
+  const legend=document.createElement('span')
+  legend.id='harmony'
+  legend.style.color='#bdaaff'
+  legend.textContent='━ แนวที่สอง'
+  $('ref').parentElement.after(legend)
+  $('shift').parentElement.before(selector)
+  selector.onchange=()=>{
+    const mode=selector.value
+    harmony=mode==='both'?second:null
+    legend.hidden=!harmony
+    if(mode==='old') notes=track.melody
+    else if(mode==='both') notes=main
+    else {
+      const choose=mode==='high'?Math.max:Math.min
+      notes=main.map((n,i)=>second[i]==null?n:choose(n,second[i]))
+    }
+    statusText(mode==='old'?'กราฟเดิมจากการจับเสียงเด่นทีละเสียง':
+      harmony?'สีม่วงคือแนวที่สองเมื่อพบเสียงซ้อน ลองฟังช่วง 1:20–1:40':'ช่วงที่พบเสียงเดียว ทั้งสองแนวใช้ทำนองเดียวกัน')
+  }
+  selector.onchange()
 }
 async function openPractice(track){
   const button=document.createElement('button')
@@ -250,6 +285,7 @@ async function openPractice(track){
       if(source) start()
     }
     statusText('กราฟทำนองมาจากเสียงร้องที่ AI แยกไว้ บางช่วงอาจมีเสียงพูดหรือดนตรีปน')
+    if(track.duet)setupDuet(track)
     markers()
   }catch(e){
     console.error(e)

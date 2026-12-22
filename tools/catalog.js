@@ -32,6 +32,11 @@ function rebuild(){
     const data={title,originalKey,start,center,melody,
       original:read('original.mp3').toString('base64'),
       originalBacking:read('instrumental.mp3').toString('base64')}
+    if(fs.existsSync(path.join(folder,'duet.json'))){
+      data.duet=JSON.parse(read('duet.json'))
+      if([data.duet.main,data.duet.harmony].some(line=>line.length!==melody.length))
+        throw Error('Duet timeline mismatch: '+id)
+    }
     fs.writeFileSync(path.join(cache,'song-'+id+'.js'),'window.practiceTrack='+JSON.stringify(data))
     active.add('song-'+id+'.js')
   }

@@ -85,6 +85,18 @@ async function test(){
         await page.waitForURL(url=>url.searchParams.get('song')==='เผื่อเราไม่ต้องลาจากกัน_Crossroads')
         await page.waitForSelector('#backing')
         assert.match(await page.textContent('#title'),/PURPEECH/)
+        assert.equal(await page.inputValue('#duet'),'both')
+        assert.ok(await page.evaluate(()=>harmony.slice(2000,2500).some(Number.isFinite)))
+        for(const mode of ['high','low','old','both']){
+          await page.selectOption('#duet',mode)
+          assert.ok(await page.evaluate(mode=>{
+            const {main,harmony:other}=practiceTrack.duet
+            if(mode==='old')return notes===practiceTrack.melody
+            if(mode==='both')return notes===main && harmony===other
+            const choose=mode==='high'?Math.max:Math.min
+            return !harmony && notes.every((v,i)=>v===(other[i]==null?main[i]:choose(main[i],other[i])))
+          },mode))
+        }
         assert.ok(await page.evaluate(()=>Math.abs(notes.length/25-song.duration)<.1))
         await page.click('#play')
         await page.waitForFunction(()=>pos>practiceTrack.start+.3)
