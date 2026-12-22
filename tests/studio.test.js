@@ -71,6 +71,24 @@ async function test(){
       await page.click('#library-open')
       await page.click('#songs a[href$="/index.html"]:not([aria-current])')
       await page.waitForURL(pathToFileURL('index.html').href)
+      await page.goto(pathToFileURL('practice/index.html').href)
+      await page.waitForSelector('#backing')
+      assert.match(await page.textContent('#title'),/LULA/)
+      if(process.argv.includes('--crossroads')){
+        await page.click('#library-open')
+        await page.fill('#library input','crossroads')
+        await page.click('#songs a')
+        await page.waitForURL(/song=crossroads$/)
+        await page.waitForSelector('#backing')
+        assert.match(await page.textContent('#title'),/PURPEECH/)
+        assert.ok(await page.evaluate(()=>Math.abs(notes.length/25-song.duration)<.1))
+        await page.click('#play')
+        await page.waitForFunction(()=>pos>practiceTrack.start+.3)
+        await page.click('#backing')
+        await page.waitForFunction(()=>source && pos>practiceTrack.start+.8)
+        assert.equal(await page.getAttribute('#backing','aria-pressed'),'true')
+        console.log('Passed legacy LULA link and Crossroads playback checks')
+      }
     }
   }finally{await browser.close()}
 }

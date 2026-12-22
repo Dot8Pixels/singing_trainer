@@ -34,7 +34,7 @@ function mountLibrary(){
       link.href=new URL(entry.id?'index.html?song='+encodeURIComponent(entry.id):entry.file,root)
       link.textContent=entry.title
       const info=document.createElement('small')
-      info.textContent=entry.detail||'Original '+entry.originalKey+' · Backing track included'
+      info.textContent=entry.detail||[entry.originalKey?'Original '+entry.originalKey:'Original recording','Backing track included'].join(' · ')
       if(link.href===location.href && $('title').textContent===entry.title){
         link.setAttribute('aria-current','page')
         info.textContent+=' · Currently practicing'

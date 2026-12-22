@@ -9,7 +9,7 @@ if(!valid(id||'') || !title || !keys.includes(original) ||
   throw Error('Usage: node tools/add-song.js song-id input.mp4 "Title · Artist" A 36')
 fs.mkdirSync(root,{recursive:true})
 const output=path.join(root,id)
-if(fs.existsSync(output)) throw Error('Choose a new song ID')
+if(fs.existsSync(output)||fs.existsSync(path.join(root,'.cache','song-'+id+'.js'))) throw Error('Choose a new song ID')
 const work=fs.mkdtempSync(path.join(root,'.build-'))
 const run=(program,...args)=>execFileSync(program,args,{cwd:work,stdio:'inherit'})
 const convert=(input,...args)=>run('ffmpeg','-nostdin','-loglevel','error','-i',input,'-vn',...args)

@@ -18,7 +18,7 @@ Open [index.html](index.html) in Edge or Chrome. Choose **Library** to open a pr
 | tests/ | Pitch and browser tests |
 | docs/lessons.md | Singing lesson notes |
 | library/catalog.json | Generated song list |
-| library/lula/ | Example song folder with metadata.json, melody.json, original.mp3, instrumental.mp3 and vocals.wav |
+| library/crossroads/ | Example song folder with metadata.json, melody.json, original.mp3, instrumental.mp3 and vocals.wav |
 | models/vocal-separation.onnx | Shared vocal separation model |
 | practice/ | Legacy shortcut and local Python environment |
 
@@ -29,10 +29,10 @@ Install Node.js, FFmpeg and Python with numpy, scipy and onnxruntime. Place UVR-
 From the project root, run the following with your song details.
 
 ~~~powershell
-node tools/add-song.js song-02 "D:\Music\song.mp4" "Song title · Artist" A 12
+node tools/add-song.js song-title "D:\Music\song.mp4" "Song title · Artist" A 12
 ~~~
 
-Use a unique lowercase ID with letters, digits or hyphens. The key is a label only. Use sharp names like "F#". The optional final number sets the starting position in seconds. Refresh Vocaline when processing finishes.
+Use the song title as a unique lowercase ID with letters, digits or hyphens. Add the artist or version if titles collide. When renaming a song folder, add its old ID to the optional `previousIds` array in metadata.json and rebuild the catalog to preserve old links. The key is a label only. Use sharp names like "F#". The optional final number sets the starting position in seconds. Refresh Vocaline when processing finishes.
 
 ## Back up or restore songs
 

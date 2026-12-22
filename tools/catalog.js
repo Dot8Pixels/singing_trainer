@@ -8,11 +8,19 @@ function rebuild(){
   const cache=path.join(root,'.cache')
   fs.mkdirSync(cache,{recursive:true})
   const entries=[]
+  const active=new Set()
   for(const id of fs.readdirSync(root)){
     const folder=path.join(root,id)
     if(!valid(id)||!fs.existsSync(path.join(folder,'metadata.json')))continue
     const read=name=>fs.readFileSync(path.join(folder,name))
     const meta=JSON.parse(read('metadata.json'))
+    for(const alias of meta.previousIds||[]){
+      if(!valid(alias)||fs.existsSync(path.join(root,alias))||active.has('song-'+alias+'.js'))
+        throw Error('Invalid or duplicate previous song ID: '+alias)
+      const file='song-'+alias+'.js'
+      fs.writeFileSync(path.join(cache,file),'location.replace("?song='+id+'")')
+      active.add(file)
+    }
     const melody=JSON.parse(read('melody.json'))
     const {title,originalKey,start,center}=meta
     entries.push({id,title,originalKey})
@@ -22,10 +30,10 @@ function rebuild(){
       original:read('original.mp3').toString('base64'),
       originalBacking:read('instrumental.mp3').toString('base64')}
     fs.writeFileSync(path.join(cache,'song-'+id+'.js'),'window.practiceTrack='+JSON.stringify(data))
+    active.add('song-'+id+'.js')
   }
   write(path.join(root,'catalog.json'),entries)
   fs.writeFileSync(path.join(cache,'catalog.js'),'window.vocalineSongs='+JSON.stringify(entries))
-  const active=new Set(entries.map(({id})=>'song-'+id+'.js'))
   for(const file of fs.readdirSync(cache)){
     if(/^song-[a-z0-9-]+\.js$/.test(file)&&!active.has(file))
       fs.unlinkSync(path.join(cache,file))

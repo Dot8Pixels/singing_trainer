@@ -265,7 +265,7 @@ if(songId && /^[a-z0-9][a-z0-9-]*$/.test(songId)){
   statusText('Loading practice track…')
   const script=document.createElement('script')
   script.src='library/.cache/song-'+songId+'.js'
-  script.onload=()=>openPractice(window.practiceTrack)
+  script.onload=()=>{if(window.practiceTrack)openPractice(window.practiceTrack)}
   script.onerror=()=>{
     demo()
     $('load').disabled=$('play').disabled=false
