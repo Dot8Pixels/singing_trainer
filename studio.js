@@ -31,7 +31,7 @@ function markers(){
 }
 function stop(){
   if(source){ source.stop();source.disconnect();source=null }
-  $('play').textContent='▶ เล่น'
+  $('play').textContent='▶ Play'
 }
 function start(){
   ctx.resume()
@@ -46,7 +46,7 @@ function start(){
   source.loopEnd=B
   origin=ctx.currentTime-pos
   source.start(0,pos)
-  $('play').textContent='Ⅱ พัก'
+  $('play').textContent='Ⅱ Pause'
 }
 function jump(t){
   pos=Math.max(0,Math.min(song.duration,t))
@@ -60,7 +60,7 @@ for(const key of ['a','b','loop']) $(key).onclick=()=>{
   if(key==='loop') loop=!loop
   else if(key==='a' && pos<B-.2) A=pos
   else if(key==='b' && pos>A+.2) B=pos
-  else return statusText('ตั้ง A ก่อน B อย่างน้อย 0.2 วินาที')
+  else return statusText('Set A at least 0.2 seconds before B.')
   markers()
   if(source) start()
 }
@@ -68,7 +68,7 @@ function micOff(){
   stream?.getTracks().forEach(t=>t.stop())
   stream=analyser=null
   pressed('mic',false)
-  $('mic').textContent='เปิดไมค์'
+  $('mic').textContent='Turn on mic'
 }
 $('mic').onclick=async()=>{
   if(stream) return micOff()
@@ -82,10 +82,10 @@ $('mic').onclick=async()=>{
     ctx.createMediaStreamSource(stream).connect(analyser)
     stream.getAudioTracks()[0].onended=micOff
     pressed('mic',true)
-    $('mic').textContent='● ปิดไมค์'
+    $('mic').textContent='● Turn off mic'
   }catch{
     micOff()
-    statusText('เปิดไมค์ไม่ได้ ตรวจสอบอุปกรณ์และสิทธิ์ไมโครโฟนในเบราว์เซอร์')
+    statusText('Check your microphone and browser permissions, then try again.')
   }finally{$('mic').disabled=false}
 }
 addEventListener('pagehide',micOff)
@@ -102,7 +102,7 @@ function extract(buffer){
   return new Promise((resolve,reject)=>{
     worker.onerror=reject
     worker.onmessage=({data})=>{
-      if(typeof data==='number') statusText('กำลังวิเคราะห์ทำนอง '+data+'%')
+      if(typeof data==='number') statusText('Analyzing melody '+data+'%')
       else resolve(data)
     }
     worker.postMessage({samples,rate:buffer.sampleRate},[samples.buffer])
@@ -118,14 +118,14 @@ $('file').onchange=async()=>{
   $('file').value=''
   stop()
   $('load').disabled=$('guide').disabled=$('play').disabled=true
-  statusText('กำลังอ่านไฟล์…')
+  statusText('Reading file…')
   try{
     const audio=await ctx.decodeAudioData(await file.arrayBuffer())
     if(guide && Math.abs(audio.duration-song.duration)>1)
-      return statusText('ใช้ไฟล์เสียงร้องที่เริ่มพร้อมเพลงและยาวเท่ากัน')
+      return statusText('Choose a vocal guide with the same start time and duration as the song.')
     const result=await extract(audio)
     const valid=result.filter(x=>x!=null).sort((a,b)=>a-b)
-    if(!valid.length) return statusText('จับระดับเสียงไม่ได้ ลองใช้ไฟล์ที่เสียงร้องชัดขึ้น')
+    if(!valid.length) return statusText('No pitch detected. Try a file with clearer vocals.')
     notes=result
     center=Math.round(valid[valid.length>>1])
     viewCenter=center
@@ -137,10 +137,10 @@ $('file').onchange=async()=>{
       A=0; B=song.duration; loop=false; $('shift').value='0'
     }
     pos=0; take=[]; markers()
-    statusText(guide?'ทำนองจาก '+file.name:'กราฟจับเสียงเด่น อาจติดเสียงดนตรีได้ ลองใช้ไฟล์เสียงร้องแยกที่เริ่มพร้อมเพลง')
+    statusText(guide?'Melody from '+file.name:'The graph may follow instruments. For better results, load a vocal guide synced to the song.')
   }catch(e){
     console.error(e)
-    statusText('เปิดไฟล์ไม่ได้ ลองไฟล์ WAV หรือ MP3')
+    statusText('Unable to open this file. Try WAV or MP3.')
   }finally{$('load').disabled=$('guide').disabled=$('play').disabled=false}
 }
 let left=0,span=12,viewCenter=center
@@ -236,19 +236,19 @@ function draw(){
 async function openPractice(track){
   const button=document.createElement('button')
   button.id='backing'
-  button.textContent='ร้องกับดนตรี'
+  button.textContent='Use backing track'
   const decode=base64=>ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
   $('load').disabled=$('guide').disabled=$('play').disabled=true
-  statusText('กำลังเปิดเพลงซ้อม…')
+  statusText('Loading practice track…')
   try{
     const original=track.originalKey||'A',training=track.trainingKey||'C'
     const versions={[original]:[await decode(track.original),await decode(track.originalBacking)]}
     if(training!==original) versions[training]=[await decode(track.mix),await decode(track.backing)]
     const key=document.createElement('select')
     key.id='key'
-    key.setAttribute('aria-label','คีย์เพลง')
-    key.add(new Option('คีย์ '+original+' · ต้นฉบับ',original))
-    if(training!==original) key.add(new Option('คีย์ '+training+' · ฝึกร้อง',training))
+    key.setAttribute('aria-label','Song key')
+    key.add(new Option('Key '+original+' · Original',original))
+    if(training!==original) key.add(new Option('Key '+training+' · Practice',training))
     let [mix,backing]=versions[original]
     song=mix
     B=Math.min(...Object.values(versions).flat().map(audio=>audio.duration))
@@ -270,16 +270,16 @@ async function openPractice(track){
     $('guide').before(key,button)
     button.onclick=()=>{
       song=song===mix?backing:mix
-      button.textContent=song===mix?'ร้องกับดนตรี':'ฟังพร้อมเสียงร้อง'
+      button.textContent=song===mix?'Use backing track':'Restore vocals'
       pressed('backing',song===backing)
       if(source) start()
     }
-    statusText('กราฟจากเสียงร้องที่ AI แยกไว้ · อาจมีเสียงพูดหรือดนตรีติดมาบางช่วง')
+    statusText('The melody comes from AI-isolated vocals. Some speech or instruments may still appear.')
     markers()
   }catch(e){
     console.error(e)
     demo()
-    statusText('เปิดเพลงซ้อมไม่ได้ ลองนำเข้าเพลงอีกครั้ง')
+    statusText('Unable to load the practice track. Try importing the song again.')
   }finally{
     $('load').disabled=$('guide').disabled=$('play').disabled=false
   }
@@ -293,7 +293,7 @@ function mountLibrary(){
   const dialog=document.createElement('dialog')
   dialog.id='library'
   dialog.setAttribute('aria-labelledby','library-title')
-  dialog.innerHTML='<div class="row spread"><h2 id="library-title">คลังเพลงซ้อม</h2><button aria-label="ปิดคลังเพลง">✕</button></div><input type="search" placeholder="ค้นหาเพลงหรือศิลปิน" aria-label="ค้นหาเพลงหรือศิลปิน"><div id="songs"></div>'
+  dialog.innerHTML='<div class="row spread"><h2 id="library-title">Song library</h2><button aria-label="Close library">✕</button></div><input type="search" placeholder="Search by song or artist" aria-label="Search by song or artist"><div id="songs"></div>'
   const style=document.createElement('style')
   style.textContent=`
     #library{width:min(540px,94vw);max-height:85vh;padding:24px;border:0;border-radius:22px;color:#192f2c;background:#f5f5ef}
@@ -308,7 +308,7 @@ function mountLibrary(){
   document.body.append(dialog)
   const open=document.createElement('button')
   open.id='library-open'
-  open.textContent='♫ คลังเพลง'
+  open.textContent='♫ Library'
   $('load').before(open)
   const search=dialog.querySelector('input')
   const list=$('songs')
@@ -318,7 +318,7 @@ function mountLibrary(){
     const entries=window.vocalineSongs||[]
     const query=search.value.trim().toLowerCase()
     list.replaceChildren()
-    for(const entry of [...entries,{title:'ฝึกไล่เสียงในคีย์ C',file:'index.html',detail:'แบบฝึกหัดตัวอย่าง'}]){
+    for(const entry of [...entries,{title:'Warm-up in C',file:'index.html',detail:'Sample exercise'}]){
       if(!entry.title.toLowerCase().includes(query)) continue
       const link=document.createElement('a')
       link.href=new URL(entry.file,root)
@@ -327,14 +327,14 @@ function mountLibrary(){
       info.textContent=entry.detail
       if(link.href===location.href && $('title').textContent===entry.title){
         link.setAttribute('aria-current','page')
-        info.textContent+=' · กำลังซ้อม'
+        info.textContent+=' · Currently practicing'
         link.onclick=e=>{e.preventDefault();dialog.close()}
       }
       link.append(info)
       list.append(link)
     }
-    if(!list.children.length) list.textContent='ไม่พบเพลงที่ค้นหา'
-    open.textContent='♫ คลังเพลง ('+entries.length+')'
+    if(!list.children.length) list.textContent='No songs found'
+    open.textContent='♫ Library ('+entries.length+')'
   }
   search.oninput=render
   catalog.onload=render

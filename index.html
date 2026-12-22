@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vocaline · ห้องซ้อมร้องเพลง</title>
+<title>Vocaline · Practice Studio</title>
 <style>
 *{box-sizing:border-box}
 body{margin:auto;padding:0 5vw 32px;max-width:1280px;background:#f5f5ef;color:#192f2c;font:16px/1.55 "Leelawadee UI",sans-serif}
@@ -33,17 +33,17 @@ aside{background:white;border:1px solid #dde2dc;padding:17px 22px;border-radius:
 footer{align-items:baseline}
 @media(max-width:640px){main,aside{padding:14px}button,select{padding:8px 11px}nav,.row{gap:9px}header small{display:none}}
 </style>
-<header><strong><svg width="34" height="36" viewBox="0 0 34 36"><path stroke="#087461" stroke-width="4" stroke-linecap="round" d="M3 15v6M10 8v20M17 3v30M24 11v14M31 15v6"/></svg>Vocaline</strong><div class="row"><small>ประมวลผลบนเครื่องของคุณ</small><button class="primary" id="load">＋ นำเข้าเพลง</button></div></header>
+<header><strong><svg width="34" height="36" viewBox="0 0 34 36"><path stroke="#087461" stroke-width="4" stroke-linecap="round" d="M3 15v6M10 8v20M17 3v30M24 11v14M31 15v6"/></svg>Vocaline</strong><div class="row"><small>Processed on your device</small><button class="primary" id="load">＋ Import song</button></div></header>
 <input hidden type=file id="file" accept="audio/*,.mp3,.wav">
-<section class="row spread"><div style="min-width:0;flex:1 1 260px"><div class="tag">PRACTICE STUDIO</div><h1 id="title">ฝึกไล่เสียงในคีย์ C</h1><small id="status" role="status">ทำนองตัวอย่าง · ลองฟังหนึ่งรอบ แล้วเปิดไมค์พูดตามทำนอง</small></div><button id="mic" aria-pressed="false">เปิดไมค์</button></section>
+<section class="row spread"><div style="min-width:0;flex:1 1 260px"><div class="tag">PRACTICE STUDIO</div><h1 id="title">Warm-up in C</h1><small id="status" role="status">Listen once, then turn on your mic and speak along with the melody.</small></div><button id="mic" aria-pressed="false">Turn on mic</button></section>
 <main>
-<div class="row spread"><div class="row"><span style="color:#82ebcb">━ ทำนอง <b id="ref"></b></span><span style="color:#ffce84">━ เสียงคุณ <b id="voice"></b></span></div><b id="clock"></b></div>
-<canvas aria-label="กราฟระดับเสียงตามเวลา คลิกเพื่อเลือกจุดเริ่ม"></canvas>
-<input id="seek" type="range" min="0" step=".01" value="0" aria-label="ตำแหน่งในเพลง">
-<nav class="spread"><div class="row"><button id="reset" aria-label="กลับไปเริ่มต้น">↺</button><button id="play">▶ เล่น</button><button id="clear">ล้างเส้นร้อง</button></div>
-<div class="row"><button id="a">A</button><button id="b">B</button><button id="loop" aria-pressed="false">⇄ วนซ้ำ</button></div></nav>
+<div class="row spread"><div class="row"><span style="color:#82ebcb">━ Melody <b id="ref"></b></span><span style="color:#ffce84">━ Your voice <b id="voice"></b></span></div><b id="clock"></b></div>
+<canvas aria-label="Pitch over time. Click to seek."></canvas>
+<input id="seek" type="range" min="0" step=".01" value="0" aria-label="Playback position">
+<nav class="spread"><div class="row"><button id="reset" aria-label="Restart">↺</button><button id="play">▶ Play</button><button id="clear">Clear vocals</button></div>
+<div class="row"><button id="a">A</button><button id="b">B</button><button id="loop" aria-pressed="false">⇄ Loop</button></div></nav>
 </main>
-<aside class="row spread"><label>ทำนองเป้าหมาย <select id="shift"><option value="-12">−1 Octave</option><option value="0" selected>เสียงเดิม</option><option value="12">+1 Octave</option></select></label><button id="guide">ใช้ไฟล์เสียงร้องแยก</button><label>เสียงเพลง <input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label></aside>
-<footer><span>ใช้หูฟังขณะเปิดไมค์ · กด A และ B ที่ต้นและท้ายท่อน แล้วเปิดวนซ้ำ</span><span>Octave ปรับเฉพาะกราฟ</span></footer>
+<aside class="row spread"><label>Target octave <select id="shift"><option value="-12">−1 Octave</option><option value="0" selected>Original</option><option value="12">+1 Octave</option></select></label><button id="guide">Load vocal guide</button><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label></aside>
+<footer><span>Wear headphones. Set A and B to mark a section, then turn on Loop.</span><span>Octave changes only the melody graph.</span></footer>
 <script src="pitch.js"></script><script src="studio.js"></script>
 </html>
