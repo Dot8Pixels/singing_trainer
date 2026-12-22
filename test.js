@@ -57,6 +57,12 @@ async function test(){
       await page.click('#backing')
       await page.waitForFunction(()=>source && pos>window.practiceTrack.start+.8)
       assert.equal(await page.getAttribute('#backing','aria-pressed'),'true')
+      assert.equal(await page.inputValue('#key'),'A')
+      await page.evaluate(()=>{window.originalSong=song;window.firstPitch=notes.find(Boolean)})
+      await page.selectOption('#key','C')
+      assert.ok(await page.evaluate(()=>source.buffer!==originalSong && Math.abs(notes.find(Boolean)-firstPitch-3)<.01))
+      await page.selectOption('#key','A')
+      assert.ok(await page.evaluate(()=>source.buffer===originalSong && notes.find(Boolean)===firstPitch))
       console.log('Passed prepared track playback and backing switch')
     }
   }finally{await browser.close()}

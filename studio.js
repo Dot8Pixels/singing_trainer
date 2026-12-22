@@ -131,6 +131,7 @@ $('file').onchange=async()=>{
     viewCenter=center
     if(!guide){
       $('backing')?.remove()
+      $('key')?.remove()
       song=audio
       $('title').textContent=file.name
       A=0; B=song.duration; loop=false; $('shift').value='0'
@@ -221,16 +222,33 @@ async function openPractice(track){
   $('load').disabled=$('guide').disabled=$('play').disabled=true
   statusText('กำลังเปิดเพลงซ้อม…')
   try{
-    const mix=await decode(track.mix)
-    const backing=await decode(track.backing)
+    const versions={
+      A:[await decode(track.original),await decode(track.originalBacking)],
+      C:[await decode(track.mix),await decode(track.backing)]
+    }
+    const key=document.createElement('select')
+    key.id='key'
+    key.setAttribute('aria-label','คีย์เพลง')
+    key.innerHTML='<option value="A">คีย์ A · ต้นฉบับ</option><option value="C">คีย์ C · ฝึกร้อง</option>'
+    let [mix,backing]=versions.A
     song=mix
-    B=Math.min(mix.duration,backing.duration)
+    B=Math.min(...Object.values(versions).flat().map(audio=>audio.duration))
     pos=Math.min(track.start,B)
-    notes=track.melody
-    viewCenter=center=track.center
+    key.onchange=()=>{
+      const instrumental=song===backing
+      const offset=key.value==='A'?track.semitones:0
+      notes=track.melody.map(n=>n==null?null:n-offset)
+      viewCenter=center=track.center-offset
+      take=[]
+      mix=versions[key.value][0]
+      backing=versions[key.value][1]
+      song=instrumental?backing:mix
+      if(source) start()
+    }
+    key.onchange()
     $('title').textContent=track.title
     $('shift').value='-12'
-    $('guide').before(button)
+    $('guide').before(key,button)
     button.onclick=()=>{
       song=song===mix?backing:mix
       button.textContent=song===mix?'ร้องกับดนตรี':'ฟังพร้อมเสียงร้อง'

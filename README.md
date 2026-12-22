@@ -27,11 +27,14 @@
 ~~~powershell
 ffmpeg -i input.mp4 -vn -ar 44100 -ac 2 -acodec pcm_f32le practice/mix.wav
 python separate.py
+ffmpeg -i practice/mix.wav -b:a 192k practice/A.mp3
+ffmpeg -i practice/instrumental.wav -b:a 192k practice/A-backing.mp3
 ffmpeg -i practice/mix.wav -af "rubberband=pitch=1.189207" -b:a 192k practice/C.mp3
 ffmpeg -i practice/instrumental.wav -af "rubberband=pitch=1.189207" -b:a 192k practice/backing.mp3
 ffmpeg -i practice/vocal.wav -ac 1 -ar 8000 -f f32le practice/voice.f32
-node prepare.js "ชื่อเพลง · คีย์ C" 3 0
+node prepare.js "ชื่อเพลง" 3 0
 node test.js --practice
 ~~~
 
 เลข 3 คือจำนวนครึ่งเสียงที่ยกกราฟให้ตรงกับไฟล์เพลงที่ปรับแล้ว เลขท้ายคือวินาทีเริ่มเล่น
+หน้าเพลงเริ่มที่คีย์ A ต้นฉบับ เปลี่ยนเป็น C ได้ระหว่างเล่น การเปลี่ยนคีย์จะล้างเส้นที่ร้องไว้ ส่วน Octave ปรับเฉพาะกราฟ

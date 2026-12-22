@@ -22,6 +22,9 @@ for(let i=0;i<melody.length;i+=250){
   console.log(i/25,segment.length,segment[segment.length>>1])
 }
 const session={
+  original:fs.readFileSync('practice/A.mp3','base64'),
+  originalBacking:fs.readFileSync('practice/A-backing.mp3','base64'),
+  semitones:Number(semitones),
   title, melody, start:Number(start),center:Math.round(valid[valid.length>>1]),
   mix:fs.readFileSync('practice/C.mp3','base64'),
   backing:fs.readFileSync('practice/backing.mp3','base64')
