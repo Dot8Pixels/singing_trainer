@@ -196,22 +196,39 @@ function draw(){
     g.fillStyle='#ffce84'
     for(const t of [A,B]) g.fillRect(x(t),0,2,h)
   }
-  function trace(values,offset,color,width){
-    g.beginPath()
+  function trace(values,offset,color,width,glow=false){
+    const solid=new Path2D(), gaps=new Path2D(), dots=new Path2D()
+    const dot=(u,v)=>{dots.moveTo(u+3,v);dots.arc(u,v,3,0,2*Math.PI)}
+    g.save()
     g.lineCap='round';g.lineJoin='round'
-    g.strokeStyle=color;g.lineWidth=width
-    let previous
-    for(let i=Math.max(0,Math.floor(left*25)-4);i<=(left+span)*25+4;i++){
+    g.strokeStyle=g.fillStyle=color
+    // Include both ends even when the entire viewport falls inside a gap.
+    let first=Math.min(values.length-1,Math.floor(left*25)),previous,px,py
+    while(first>0 && values[first]==null) first--
+    const end=(left+span)*25
+    for(let i=Math.max(0,first);i<values.length;i++){
       if(values[i]==null)continue
-      const point=[x(i/25),y(values[i]+offset)]
-      if(previous===undefined || !connectsPitch(i-previous,Math.abs(values[i]-values[previous]))) g.moveTo(...point)
-      else g.lineTo(...point)
-      previous=i
+      const u=x(i/25),v=y(values[i]+offset)
+      if(previous===undefined){
+        solid.moveTo(u,v)
+        if(i===first && first===0 || i>first) dot(u,v)
+      }else if(connectsPitch(i-previous,Math.abs(values[i]-values[previous]))){
+        solid.lineTo(u,v)
+      }else{
+        gaps.moveTo(px,py);gaps.lineTo(u,v)
+        dot(px,py);dot(u,v)
+        solid.moveTo(u,v)
+      }
+      previous=i;px=u;py=v
+      if(i>end) break
     }
-    g.stroke()
+    if(previous<=end) dot(px,py)
+    if(glow){g.globalAlpha=.2;g.lineWidth=13;g.stroke(solid)}
+    g.globalAlpha=1;g.lineWidth=width;g.stroke(solid);g.fill(dots)
+    g.globalAlpha=.7;g.lineWidth=2;g.setLineDash([.5,6]);g.stroke(gaps)
+    g.restore()
   }
-  trace(notes,shift,'#80eace35',13)
-  trace(notes,shift,'#80eace',4)
+  trace(notes,shift,'#80eace',4,true)
   trace(take,0,'#ffce84',3)
   g.fillStyle='white';g.fillRect(x(pos),0,1.5,h)
   g.restore()
