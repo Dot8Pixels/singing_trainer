@@ -20,6 +20,7 @@ async function storeTake(method,value){
 }
 
 function lockPractice(locked){
+  if($('background'))$('background').disabled=!!review
   for(const id of ['mic','load','library-open','a','b','bounds','loop','shift','duet','delay','zero','backing','clear']){
     if($(id))$(id).disabled=locked
   }
@@ -53,7 +54,7 @@ function finishRecording(){
 }
 
 $('record').onclick=async()=>{
-  if(recording){stop();return}
+  if(recording){if(background)endPractice();else stop();return}
   if(busy || review || $('play').disabled || $('backing')?.disabled || $('mic').disabled)return
   const autoMic=!stream
   busy=true
@@ -88,13 +89,15 @@ $('record').onclick=async()=>{
         $('record').disabled=$('history').disabled=false
       }
     }
+    resumePractice()
     if(!source)start()
     if(!source)throw Error('กรุณารอให้เพลงโหลดเสร็จ')
     const startTime=ctx.currentTime
     if($('backing'))data.sync={id:songId,offset:startTime-origin,loop,a:A,b:B}
     recorder.start(1000)
-    const timer=setInterval(()=>info('กำลังอัด '+time(ctx.currentTime-startTime)),500)
+    const timer=setInterval(()=>info((suspended?'พักอัด ':'กำลังอัด ')+time(ctx.currentTime-startTime)),500)
     recording={start:startTime,recorder,data,autoMic,timer,track:{origin,loop,a:A,b:B,notes,harmony}}
+    syncSession()
     lockPractice(true)
     pressed('record',true)
     $('record').textContent='■ หยุดอัด'
@@ -114,6 +117,7 @@ async function playTake(id){
   const audio=await ctx.decodeAudioData(await data.audio.arrayBuffer())
   stop()
   micOff()
+  if(background)$('background').click()
   review={data,song,notes,harmony,take,center,A,B,loop,pos,shift:$('shift').value,
     title:$('title').textContent,status:$('status').textContent}
   song=audio

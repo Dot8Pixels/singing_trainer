@@ -15,6 +15,44 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private WebView web;
     private PermissionRequest pending;
+    private boolean session;
+    void command(String action){
+        if(!isDestroyed())web.evaluateJavascript("window.practiceCommand?.('"+action+"')",null);
+    }
+    private void endSession(){
+        if(!session)return;
+        session=false;
+        PracticeService.owner.clear();
+        stopService(new Intent(this,PracticeService.class));
+    }
+    private final class Background {
+        @JavascriptInterface public void enable(){
+            runOnUiThread(()->{
+                if(android.os.Build.VERSION.SDK_INT>=33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},42);
+                else command("enable");
+            });
+        }
+        @JavascriptInterface public void end(){runOnUiThread(()->endSession());}
+        @JavascriptInterface public void update(String title,int pos,int duration,boolean pause,boolean mic,boolean record){
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                if(!getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
+                    command("failed");return;
+                }
+                Intent intent=new Intent(MainActivity.this,PracticeService.class).setAction("update")
+                    .putExtra("title",title).putExtra("pos",pos).putExtra("duration",duration)
+                    .putExtra("pause",pause).putExtra("mic",mic).putExtra("record",record);
+                try{
+                    PracticeService.owner=new java.lang.ref.WeakReference<>(MainActivity.this);
+                    if(session)startService(intent);
+                    else startForegroundService(intent);
+                    session=true;
+                }catch(RuntimeException e){command("failed");}
+            });
+        }
+    }
     private final ExportFiles files=new ExportFiles();
 
     // Only the local app is served. File destinations are chosen by Android's picker.
@@ -99,6 +137,8 @@ public final class MainActivity extends Activity {
         files.restore();
         if(state==null)files.discard();
         web=new WebView(this);
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT,false);
+        web.addJavascriptInterface(new Background(),"PracticeBackground");
         web.addJavascriptInterface(files,"VocalineFiles");
         setContentView(web);
         web.setKeepScreenOn(true);
@@ -145,6 +185,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
         super.onRequestPermissionsResult(code,permissions,results);
+        if(code==42){command(results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED?"enable":"failed");return;}
         if(code!=1 || pending==null)return;
         PermissionRequest req=pending;
         pending=null;
@@ -154,18 +195,22 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){
         web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(!window.exportBusy)d.close();return true}return false})()",handled->{
             if(!"true".equals(handled)){
-                if(web.canGoBack())web.goBack();
+                if(session)moveTaskToBack(true);
+                else if(web.canGoBack())web.goBack();
                 else finish();
             }
         });
     }
     @Override protected void onStop(){
-        web.evaluateJavascript("window.pauseSession && pauseSession()",null);
-        web.onPause();
+        if(!session){
+            web.evaluateJavascript("window.pauseSession && pauseSession()",null);
+            web.onPause();
+        }
         super.onStop();
     }
     @Override protected void onStart(){super.onStart();web.onResume();}
     @Override protected void onDestroy(){
+        endSession();
         if(pending!=null)pending.deny();
         files.destroy();
         web.destroy();

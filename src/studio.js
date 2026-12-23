@@ -50,9 +50,11 @@ function stop(){
   if(source){ source.stop();source.disconnect();source=null }
   repaint()
   $('play').textContent='▶ เล่น'
+  resumePractice()
+  queueMicrotask(syncSession)
 }
 function start(){
-  if(document.hidden || $('play').disabled)return
+  if((document.hidden && !background) || $('play').disabled)return
   ctx.resume()
   stop()
   if(loop && (pos<A || pos>=B)) pos=A
@@ -65,6 +67,13 @@ function start(){
   source.loopEnd=B
   startedAt=ctx.currentTime
   origin=startedAt-pos
+  const active=source
+  source.onended=()=>{
+    if(active!==source)return
+    pos=song.duration
+    stop()
+    if(background)micOff()
+  }
   source.start(startedAt,pos)
   $('play').textContent='Ⅱ พัก'
 }
@@ -74,7 +83,7 @@ function jump(t){
   if(loop && (pos<A || pos>=B)){loop=false;markers()}
   if(source) start()
 }
-$('play').onclick=()=>source?stop():start()
+$('play').onclick=()=>togglePractice()
 $('reset').onclick=()=>jump(loop?A:0)
 $('seek').oninput=()=>jump(+$('seek').value)
 $('clear').onclick=()=>{take=[];firstFrame=ctx.currentTime;repaint()}
@@ -100,6 +109,7 @@ function micOff(){
   stream?.getTracks().forEach(t=>t.stop())
   stream=null
   pressed('mic',false)
+  queueMicrotask(syncSession)
   $('mic').textContent='เปิดไมค์'
 }
 $('mic').onclick=async()=>{
@@ -127,6 +137,7 @@ $('mic').onclick=async()=>{
     if(session!==micSession){release();return}
     disconnectMic=release
     pressed('mic',true)
+    syncSession()
     $('mic').textContent='● ปิดไมค์'
   }catch{
     micOff()
@@ -139,7 +150,7 @@ function pauseSession(){
 }
 addEventListener('pagehide',pauseSession)
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)pauseSession()
+  if(document.hidden && !(background && source && !review))pauseSession()
   else repaint()
 })
 function extract(buffer){
@@ -196,8 +207,8 @@ function draw(){
   pendingPaint=0
   if(source){
     pos=playbackTime(ctx.currentTime,origin,loop,A,B)
-    if(pos>=song.duration){pos=song.duration;stop()}
-    else repaint()
+    if(pos>=song.duration){pos=song.duration;stop();if(background)micOff()}
+    else if(!suspended)repaint()
   }
   const idx=Math.round(pos*25), shift=+$('shift').value
   $('clock').textContent=time(pos)+' / '+time(song.duration)
