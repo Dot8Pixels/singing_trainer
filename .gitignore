@@ -4,3 +4,6 @@ library/
 models/
 .venv/
 dist/
+android/.gradle/
+android/build/
+android/local.properties

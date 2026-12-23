@@ -1,0 +1,23 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.5.2' }
+}
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'app.vocaline'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.vocaline'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+    }
+    sourceSets.main.assets.srcDir 'build/player'
+}
+tasks.register('bundleLibrary', Exec) {
+    workingDir '..'
+    commandLine 'node', 'tools/build-player.js', '--android'
+}
+preBuild.dependsOn bundleLibrary

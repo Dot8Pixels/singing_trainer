@@ -370,11 +370,12 @@ async function openPractice(track){
   }
 }
 const songId=new URLSearchParams(location.search).get('song')
+const songAssets=document.documentElement.hasAttribute('data-android')?'songs/':'library/.cache/'
 if(songId && /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(songId)){
   $('load').disabled=$('play').disabled=true
   statusText('กำลังโหลดเพลงซ้อม…')
   const script=document.createElement('script')
-  script.src='library/.cache/song-'+encodeURIComponent(songId)+'.js'
+  script.src=songAssets+'song-'+encodeURIComponent(songId)+'.js'
   script.onload=()=>{if(window.practiceTrack)openPractice(window.practiceTrack)}
   script.onerror=()=>{
     demo()

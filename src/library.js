@@ -27,7 +27,7 @@ function mountLibrary(){
   const search=dialog.querySelector('input')
   const list=$('songs')
   const catalog=document.createElement('script')
-  catalog.src=new URL('library/.cache/catalog.js',root)
+  catalog.src=new URL(songAssets+'catalog.js',root)
   function render(){
     const entries=window.vocalineSongs||[]
     const query=search.value.trim().toLowerCase()
@@ -51,7 +51,10 @@ function mountLibrary(){
     open.textContent='♫ คลังเพลง ('+entries.length+')'
   }
   search.oninput=render
-  catalog.onload=render
+  catalog.onload=()=>{
+    render()
+    if(!songId && document.documentElement.hasAttribute('data-android'))dialog.showModal()
+  }
   document.head.append(catalog)
   open.onclick=()=>{search.value='';render();dialog.showModal();search.focus()}
   dialog.querySelector('button').onclick=()=>dialog.close()

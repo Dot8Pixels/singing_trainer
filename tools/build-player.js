@@ -6,17 +6,19 @@ const {rebuild,root}=require('./catalog')
 const entries=rebuild()
 if(!entries.length)throw Error('No prepared songs in library/')
 const project=path.dirname(root)
-const output=path.join(project,'dist','player')
+const android=process.argv.includes('--android')
+const output=path.join(project,android?'android/build':'dist','player')
+const destination=file=>path.join(output,android?file.replace('library/.cache/','songs/'):file)
 const assets=['index.html','src/studio.css','src/audio.js','src/pitch.js',
   'src/studio.js','src/library.js','library/.cache/catalog.js',
   ...entries.map(({id})=>'library/.cache/song-'+id+'.js')]
 let bytes=0
 for(const file of assets){
-  const target=path.join(output,file)
+  const target=destination(file)
   fs.mkdirSync(path.dirname(target),{recursive:true})
   const source=path.join(project,file)
   if(file==='index.html'){
-    const html=fs.readFileSync(source,'utf8').replace('<html lang="th">','<html lang="th" data-player>')
+    const html=fs.readFileSync(source,'utf8').replace('<html lang="th">',android?'<html lang="th" data-player data-android>':'<html lang="th" data-player>')
     fs.writeFileSync(target,html)
   }else fs.copyFileSync(source,target)
   bytes+=fs.statSync(target).size
@@ -26,8 +28,8 @@ const manifest=path.join(output,'assets.json')
 if(fs.existsSync(manifest)){
   for(const file of JSON.parse(fs.readFileSync(manifest,'utf8'))){
     if(/^library\/\.cache\/song-[\p{L}\p{M}\p{N}_-]+\.js$/u.test(file)&&!assets.includes(file))
-      fs.rmSync(path.join(output,file),{force:true})
+      fs.rmSync(destination(file),{force:true})
   }
 }
 fs.writeFileSync(manifest,JSON.stringify(assets,null,2))
-console.log(entries.length+' songs, '+(bytes/1048576).toFixed(1)+' MiB in dist/player')
+console.log(entries.length+' songs, '+(bytes/1048576).toFixed(1)+' MiB in '+output)
