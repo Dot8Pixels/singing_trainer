@@ -36,7 +36,7 @@
 <div class="row spread"><div class="row"><span style="color:#82ebcb">━ ทำนอง <b id="ref"></b></span><span style="color:#ffce84">━ เสียงคุณ <b id="voice"></b> <span id="difference"></span></span></div><b id="clock"></b></div>
 <canvas aria-label="กราฟระดับเสียงตามเวลา คลิกเพื่อเลือกตำแหน่ง"></canvas>
 <input id="seek" type="range" min="0" step=".01" value="0" aria-label="ตำแหน่งในเพลง">
-<nav class="spread"><div class="row"><button id="reset" aria-label="กลับไปจุดเริ่มต้น">↺</button><button id="play">▶ เล่น</button><button id="clear">ล้างเส้นเสียงร้อง</button></div>
+<nav class="spread"><div class="row"><button id="reset" aria-label="กลับไปจุดเริ่มต้น">↺</button><button id="prev">−5 วิ</button><button id="play">▶ เล่น</button><button id="next">+5 วิ</button><button id="clear">ล้างเส้นเสียงร้อง</button></div>
 <div class="row"><button id="a">A</button><button id="b">B</button><button id="bounds" aria-label="ล้างจุดเริ่มและจุดจบ">ล้าง A–B</button><button id="loop" aria-pressed="false">⇄ วนซ้ำ</button></div></nav>
 </main>
 <aside class="row spread"><label>ระดับเสียงเป้าหมาย <select id="shift"><option value="-12">−1 อ็อกเทฟ</option><option value="0" selected>ระดับเดิม</option><option value="12">+1 อ็อกเทฟ</option></select></label><label>เสียงเพลง <input id="volume" type="range" min="0" max="1" step=".01" value=".55"></label></aside>
@@ -44,6 +44,7 @@
 <summary>ตั้งค่าการซ้อม</summary>
 <p>ค่าเซนต์บอกว่าเสียงคุณสูงกว่า (+) หรือต่ำกว่า (−) ทำนอง 100 เซนต์เท่ากับครึ่งเสียง เมื่อแสดงสองแนว ระบบจะเทียบกับแนวที่ใกล้ที่สุด</p>
 <div class="row settings">
+<label>ระยะย้อนและข้าม (วินาที) <input id="jumpSeconds" type="number" min="1" max="120" step="1" value="5"></label>
 <label>ชดเชยเสียงไมค์ล่าช้า <input id="delay" type="range" min="0" max="600" step="10" value="0"> <output id="delayValue" for="delay">0 มิลลิวินาที</output></label>
 <button id="zero">คืนค่าเวลา</button>
 </div>

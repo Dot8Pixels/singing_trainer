@@ -4,6 +4,18 @@ function playbackTime(clock,origin,loop,a,b){
   return loop && t>=b ? a+(t-a)%(b-a) : t
 }
 
+// Cursor for sequential graph frames and WAV samples, including partial exports.
+function takePosition({offset,loop,a,b,jumps=[]}){
+  let index=0,origin=-offset
+  return t=>{
+    while(index<jumps.length && jumps[index].at<=t){
+      const jump=jumps[index++]
+      origin=jump.at-jump.offset
+    }
+    return playbackTime(t,origin,loop,a,b)
+  }
+}
+
 // Each block ends on a 40 ms boundary. Stamp the centre of the analysis
 // window so that UI scheduling jitter never changes the stored note time.
 function registerMic(){

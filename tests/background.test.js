@@ -26,8 +26,15 @@ async function test(){
   assert.match(await page.innerText('#floatState'),/พัก/)
   const paused=await page.evaluate(()=>[ctx.currentTime,origin,recording.data.voice.length])
   await page.waitForTimeout(1500)
-  await page.evaluate(()=>practiceCommand('next'))
-  assert.deepEqual(await page.evaluate(()=>[ctx.currentTime,origin,recording.data.voice.length]),paused)
+  await page.evaluate(()=>{
+    $('jumpSeconds').value=3
+    $('jumpSeconds').onchange()
+    practiceCommand('next')
+  })
+  assert.ok(await page.evaluate(()=>notice[6]===3 && recording.data.sync===undefined))
+  assert.ok(Math.abs(await page.evaluate(()=>origin)-paused[1]+3)<.001)
+  await page.evaluate(()=>practiceCommand('prev'))
+  assert.deepEqual(await page.evaluate(()=>[ctx.currentTime,recording.data.voice.length]),[paused[0],paused[2]])
   assert.ok(await page.evaluate(()=>notice[3] && notice[4] && notice[5] && !stream.getAudioTracks()[0].enabled))
   await page.evaluate(()=>practiceCommand('toggle'))
   await page.waitForFunction(()=>recording.data.voice.length>55)
@@ -45,6 +52,33 @@ async function test(){
   console.log(duration)
   assert.ok(Math.abs(duration[0]-duration[1])<.25)
   assert.ok(Math.abs(duration[0]-duration[2])<.05)
+  if(process.argv.includes('--library')){
+    await page.goto(pathToFileURL('practice/index.html').href)
+    await page.waitForSelector('#backing')
+    await page.click('#record')
+    await page.waitForFunction(()=>recording && recording.data.voice.length>12)
+    await page.click('#floating')
+    await page.evaluate(()=>{
+      window.rec=recording
+      practiceCommand('backing')
+      practiceCommand('next')
+    })
+    await page.waitForTimeout(500)
+    assert.ok(await page.evaluate(()=>rec===recording && notice[6]===3 && notice[7]===1 && karaoke))
+    await page.evaluate(()=>{practiceCommand('prev');practiceCommand('backing')})
+    await page.waitForTimeout(500)
+    await page.evaluate(()=>practiceCommand('end'))
+    await page.waitForFunction(()=>!busy && !stream)
+    assert.ok(await page.evaluate(()=>{
+      const {sync,target}=rec.data
+      return !karaoke && sync.jumps.length===2 && target.every((note,i)=>{
+        const t=i/25, last=sync.jumps.filter(j=>j.at<=t).pop()
+        const position=last?last.offset+t-last.at:sync.offset+t
+        return note===(notes[Math.round(position*25)]??null)
+      })
+    }))
+    console.log('Floating vocals, saved jump interval and recorded timeline passed')
+  }
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

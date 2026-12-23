@@ -7,6 +7,8 @@ function syncSession(){
   if($('floating')){
     $('floating').disabled=!source || !!review
     $('floatState').textContent=suspended?'Ⅱ พัก':recording?'● REC':stream?'● MIC':'▶'
+    if(accompaniment)$('floatState').textContent+=karaoke?' · ดนตรี':' · ต้นฉบับ'
+    $('floatState').textContent+=' ±'+jumpSeconds+'s'
     $('floatState').classList.toggle('capturing',!!recording && !suspended)
   }
   if(!background || !source || review){
@@ -14,7 +16,7 @@ function syncSession(){
     return
   }
   const t=playbackTime(ctx.currentTime,origin,loop,A,B)
-  nativePractice.update($('title').textContent,Math.floor(t),Math.floor(song.duration),suspended,!!stream,!!recording)
+  nativePractice.update($('title').textContent,Math.floor(t),Math.floor(song.duration),suspended,!!stream,!!recording,jumpSeconds,accompaniment?Number(karaoke):-1)
 }
 function resumePractice(){
   if(!suspended)return
@@ -106,12 +108,8 @@ if(nativePractice){
     if(!background || review || !source)return
     if(action==='end')return endPractice()
     if(action==='toggle')return togglePractice()
-    if(!recording && (action==='prev'||action==='next')){
-      const t=playbackTime(ctx.currentTime,origin,loop,A,B)
-      const wasPaused=suspended
-      jump(Math.max(loop?A:0,Math.min((loop?B:song.duration)-.01,t+(action==='prev'?-5:5))))
-      if(wasPaused)togglePractice()
-    }
+    if(action==='backing')return $('backing')?.click()
+    if(action==='prev'||action==='next')return skipBy(action==='prev'?-1:1)
     syncSession()
   }
 }

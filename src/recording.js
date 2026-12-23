@@ -20,8 +20,9 @@ async function storeTake(method,value){
 }
 
 function lockPractice(locked){
+  if($('backing'))$('backing').disabled=!!review
   if($('background'))$('background').disabled=!!review
-  for(const id of ['mic','load','library-open','a','b','bounds','loop','shift','duet','delay','zero','backing','clear']){
+  for(const id of ['mic','load','library-open','a','b','bounds','loop','shift','duet','delay','zero','clear']){
     if($(id))$(id).disabled=locked
   }
   $('reset').disabled=$('seek').disabled=locked && !review
@@ -43,8 +44,9 @@ function finishRecording(){
   info('กำลังบันทึก…')
   const {recorder,data,start,track}=current
   data.duration=ctx.currentTime-start
+  const position=takePosition(track)
   for(let i=0;i<Math.ceil(data.duration*25);i++){
-    const t=playbackTime(start+i/25,track.origin,track.loop,track.a,track.b)
+    const t=position(i/25)
     const j=Math.round(t*25)
     data.target.push(track.notes[j]??null)
     if(track.harmony)data.second.push(track.harmony[j]??null)
@@ -93,10 +95,11 @@ $('record').onclick=async()=>{
     if(!source)start()
     if(!source)throw Error('กรุณารอให้เพลงโหลดเสร็จ')
     const startTime=ctx.currentTime
-    if($('backing'))data.sync={id:songId,offset:startTime-origin,loop,a:A,b:B}
+    const timing={offset:startTime-origin,loop,a:A,b:B,jumps:[]}
+    if($('backing'))data.sync={id:songId,...timing}
     recorder.start(1000)
     const timer=setInterval(()=>info((suspended?'พักอัด ':'กำลังอัด ')+time(ctx.currentTime-startTime)),500)
-    recording={start:startTime,recorder,data,autoMic,timer,track:{origin,loop,a:A,b:B,notes,harmony}}
+    recording={start:startTime,recorder,data,autoMic,timer,track:{...timing,notes,harmony}}
     syncSession()
     lockPractice(true)
     pressed('record',true)

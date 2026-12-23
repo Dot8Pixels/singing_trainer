@@ -10,12 +10,12 @@ function wavMix(voice,music,data,from,to,v,m){
   tag(36,'data');u32(40,count*2)
   const mic=voice.getChannelData(0)
   const l=music?.getChannelData(0),r=music?.getChannelData(music.numberOfChannels-1)
-  const sync=data.sync
+  let position=music && takePosition(data.sync)
   function sample(i){
     let value=mic[first+i]*v
     const t=(first+i)/rate-(data.delay||0)
     if(music && t>=0){
-      const pos=playbackTime(t,-sync.offset,sync.loop,sync.a,sync.b)
+      const pos=position(t)
       const j=Math.floor(pos*music.sampleRate)
       if(j>=0 && j<l.length)value+=(l[j]+r[j])*.5*m
     }
@@ -23,6 +23,7 @@ function wavMix(voice,music,data,from,to,v,m){
   }
   let peak=1
   if(music)for(let i=0;i<count;i++)peak=Math.max(peak,Math.abs(sample(i)))
+  if(music)position=takePosition(data.sync)
   for(let i=0;i<count;i++)view.setInt16(44+2*i,Math.round(32767*sample(i)/peak),true)
   return new Blob([bytes],{type:'audio/wav'})
 }

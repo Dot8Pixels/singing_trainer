@@ -43,11 +43,21 @@ function markers(){
   $('seek').max=song.duration
   pressed('loop',loop)
 }
+let accompaniment, karaoke=false, layers=[]
+function releaseSources(){
+  for(const {node,volume} of layers){
+    node.stop()
+    node.disconnect()
+    volume.disconnect()
+  }
+  layers=[]
+  source=null
+}
 function stop(){
   finishRecording()
   liveNote=null
   liveIndex=-1
-  if(source){ source.stop();source.disconnect();source=null }
+  releaseSources()
   repaint()
   $('play').textContent='▶ เล่น'
   resumePractice()
@@ -59,12 +69,23 @@ function start(){
   stop()
   if(loop && (pos<A || pos>=B)) pos=A
   if(pos>=song.duration) pos=0
-  source=ctx.createBufferSource()
-  source.buffer=song
-  source.connect(gain)
-  source.loop=loop
-  source.loopStart=A
-  source.loopEnd=B
+  playFromPosition()
+}
+// Replace playback nodes without closing the mic, recorder or paused session.
+function playFromPosition(){
+  releaseSources()
+  const buffers=accompaniment && !review?[song,accompaniment]:[song]
+  layers=buffers.map((buffer,i)=>{
+    const node=ctx.createBufferSource(),volume=ctx.createGain()
+    node.buffer=buffer
+    node.loop=loop
+    node.loopStart=A
+    node.loopEnd=B
+    volume.gain.value=Number(i===(buffers.length===2 && karaoke?1:0))
+    node.connect(volume).connect(gain)
+    return {node,volume}
+  })
+  source=layers[0].node
   startedAt=ctx.currentTime
   origin=startedAt-pos
   const active=source
@@ -74,8 +95,9 @@ function start(){
     stop()
     if(background)micOff()
   }
-  source.start(startedAt,pos)
-  $('play').textContent='Ⅱ พัก'
+  for(const {node} of layers)node.start(startedAt,pos)
+  repaint()
+  $('play').textContent=suspended?'▶ เล่นต่อ':'Ⅱ พัก'
 }
 function jump(t){
   repaint()
@@ -83,6 +105,35 @@ function jump(t){
   if(loop && (pos<A || pos>=B)){loop=false;markers()}
   if(source) start()
 }
+const stepInput=$('jumpSeconds')
+let jumpSeconds=5
+try{stepInput.value=localStorage.getItem('jumpSeconds')||5}catch{}
+function updateJump(){
+  jumpSeconds=Math.min(120,Math.max(1,Math.round(stepInput.valueAsNumber||5)))
+  stepInput.value=jumpSeconds
+  $('prev').textContent='−'+jumpSeconds+' วิ'
+  $('next').textContent='+'+jumpSeconds+' วิ'
+}
+updateJump()
+stepInput.onchange=()=>{
+  updateJump()
+  try{localStorage.setItem('jumpSeconds',jumpSeconds)}catch{}
+  syncSession()
+}
+function skipBy(direction){
+  const t=source?playbackTime(ctx.currentTime,origin,loop,A,B):pos
+  pos=Math.max(loop?A:0,Math.min((loop?B:song.duration)-.01,t+direction*jumpSeconds))
+  if(source){
+    liveNote=null
+    liveIndex=-1
+    playFromPosition()
+    if(recording)recording.track.jumps.push({at:startedAt-recording.start,offset:pos})
+    syncSession()
+  }
+  repaint()
+}
+$('prev').onclick=()=>skipBy(-1)
+$('next').onclick=()=>skipBy(1)
 $('play').onclick=()=>togglePractice()
 $('reset').onclick=()=>jump(loop?A:0)
 $('seek').oninput=()=>jump(+$('seek').value)
@@ -125,13 +176,14 @@ $('mic').onclick=async()=>{
     const release=await createMic(ctx,media,(stamp,note)=>{
       if(!source || session!==micSession)return
       const clock=stamp-Number($('delay').value)/1000
+      // Delayed mic frames from just before a jump still belong in the take.
+      recordPitch(clock,note)
       if(clock<Math.max(startedAt,firstFrame))return
       const t=playbackTime(clock,origin,loop,A,B)
       if(t>=0 && t<song.duration){
         liveNote=note
         liveIndex=Math.round(t*25)
         take[liveIndex]=note
-        recordPitch(clock,note)
       }
     })
     if(session!==micSession){release();return}
@@ -188,6 +240,8 @@ $('file').onchange=async()=>{
     notes=result
     center=Math.round(valid[valid.length>>1])
     $('backing')?.remove()
+    accompaniment=null
+    karaoke=false
     $('duet')?.remove()
     $('harmony')?.remove()
     harmony=null
@@ -351,15 +405,11 @@ async function openPractice(track){
   try{
     const mix=await decodeTrack(track.original)
     delete track.original
-    let backing
-    track.audioFor=async mode=>{
-      if(mode==='original')return mix
-      if(!backing){
-        backing=await decodeTrack(track.originalBacking)
-        delete track.originalBacking
-      }
-      return backing
-    }
+    const backing=await decodeTrack(track.originalBacking)
+    delete track.originalBacking
+    accompaniment=backing
+    karaoke=false
+    track.audioFor=async mode=>mode==='original'?mix:backing
     song=mix
     A=0
     loop=false
@@ -372,25 +422,19 @@ async function openPractice(track){
     $('shift').value='-12'
     $('shift').parentElement.after(button)
     button.setAttribute('aria-pressed','false')
-    button.onclick=async()=>{
-      if(!backing){
-        button.disabled=true
-        button.textContent='กำลังโหลดดนตรี…'
-        try{
-          await track.audioFor('originalBacking')
-          if(!button.isConnected)return
-          delete track.originalBacking
-        }catch{
-          button.textContent='ลองโหลดดนตรีอีกครั้ง'
-          return
-        }finally{button.disabled=false}
-      }
-      song=song===mix?backing:mix
-      B=Math.min(song.duration,B)
-      markers()
-      button.textContent=song===mix?'ใช้ดนตรีล้วน':'เปิดเสียงร้องต้นฉบับ'
-      pressed('backing',song===backing)
-      if(source) start()
+    button.onclick=()=>{
+      karaoke=!karaoke
+      const now=ctx.currentTime
+      layers.forEach(({volume},i)=>{
+        const param=volume.gain, target=Number(i===Number(karaoke))
+        const value=param.value
+        param.cancelScheduledValues(now)
+        param.setValueAtTime(value,now)
+        param.linearRampToValueAtTime(target,now+.1)
+      })
+      button.textContent=karaoke?'เปิดเสียงร้องต้นฉบับ':'ใช้ดนตรีล้วน'
+      pressed('backing',karaoke)
+      syncSession()
     }
     statusText('กราฟทำนองมาจากเสียงร้องที่ AI แยกไว้ บางช่วงอาจมีเสียงพูดหรือดนตรีปน')
     if(track.duet)setupDuet(track)

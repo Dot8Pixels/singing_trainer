@@ -8,6 +8,8 @@ body.floating main>.row:first-child{grid-template-columns:auto auto;height:19px;
 body.floating #floatState{display:block;color:#82ebcb}
 body.floating #floatState.capturing{color:#ff9089}
 body.floating #clock{font:inherit}
+@media(max-width:220px){body.floating main>.row:first-child{font-size:10px}}
+#jumpSeconds{width:76px;padding:6px;border:1px solid #bccdc6;border-radius:8px;font:inherit}
 body.floating canvas{margin:0;height:calc(100% - 19px);pointer-events:none}
 body{margin:auto;padding:0 5vw 32px;max-width:1280px;background:#f5f5ef;color:#192f2c;font:16px/1.55 "Leelawadee UI",sans-serif}
 header,.row,nav,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}

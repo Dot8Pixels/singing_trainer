@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private PermissionRequest pending;
     private boolean session, paused;
+    private int seconds=5, mode=-1;
     private RemoteAction control(String action,String label,int icon){
         Intent intent=new Intent(this,PracticeService.class).setAction(action);
         return new RemoteAction(Icon.createWithResource(this,icon),label,label,
@@ -29,8 +30,16 @@ public final class MainActivity extends Activity {
     private PictureInPictureParams floatingParams(){
         RemoteAction toggle=paused?control("toggle","เล่นต่อ",android.R.drawable.ic_media_play)
             :control("toggle","พัก",android.R.drawable.ic_media_pause);
+        java.util.List<RemoteAction> actions=new java.util.ArrayList<>();
+        actions.add(control("prev","ย้อน "+seconds+" วิ",android.R.drawable.ic_media_rew));
+        if(mode>=0)actions.add(control("backing",mode==1?"เปิดเสียงร้องต้นฉบับ":"ใช้ดนตรีล้วน",
+            mode==1?R.drawable.vocals:R.drawable.instrumental));
+        actions.add(control("next","ข้าม "+seconds+" วิ",android.R.drawable.ic_media_ff));
+        int limit=getMaxNumPictureInPictureActions();
+        if(actions.size()<limit)actions.add(1,toggle);
+        if(actions.size()<limit)actions.add(control("end","จบการซ้อม",android.R.drawable.ic_delete));
         return new PictureInPictureParams.Builder().setAspectRatio(new Rational(16,9))
-            .setActions(Arrays.asList(toggle,control("end","จบการซ้อม",android.R.drawable.ic_delete))).build();
+            .setActions(actions).build();
     }
     @Override public void onPictureInPictureModeChanged(boolean floating,android.content.res.Configuration config){
         super.onPictureInPictureModeChanged(floating,config);
@@ -68,7 +77,7 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void end(){runOnUiThread(()->endSession());}
-        @JavascriptInterface public void update(String title,int pos,int duration,boolean pause,boolean mic,boolean record){
+        @JavascriptInterface public void update(String title,int pos,int duration,boolean pause,boolean mic,boolean record,int step,int backing){
             runOnUiThread(()->{
                 if(isDestroyed())return;
                 if(!getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()){
@@ -76,13 +85,16 @@ public final class MainActivity extends Activity {
                 }
                 Intent intent=new Intent(MainActivity.this,PracticeService.class).setAction("update")
                     .putExtra("title",title).putExtra("pos",pos).putExtra("duration",duration)
+                    .putExtra("seconds",step).putExtra("mode",backing)
                     .putExtra("pause",pause).putExtra("mic",mic).putExtra("record",record);
                 try{
                     PracticeService.owner=new java.lang.ref.WeakReference<>(MainActivity.this);
                     if(session)startService(intent);
                     else startForegroundService(intent);
                     session=true;
-                    if(paused!=pause){
+                    if(paused!=pause || seconds!=step || mode!=backing){
+                        seconds=step;
+                        mode=backing;
                         paused=pause;
                         if(isInPictureInPictureMode())setPictureInPictureParams(floatingParams());
                     }

@@ -39,7 +39,7 @@ public final class PracticeService extends Service {
         if(activity==null || intent==null){stopSelf();return START_NOT_STICKY;}
         String action=intent.getAction();
         if(!"update".equals(action)){
-            if("toggle".equals(action)||"end".equals(action)||"prev".equals(action)||"next".equals(action))
+            if("backing".equals(action)||"toggle".equals(action)||"end".equals(action)||"prev".equals(action)||"next".equals(action))
                 activity.command(action);
             return START_NOT_STICKY;
         }
@@ -47,20 +47,24 @@ public final class PracticeService extends Service {
         boolean record=intent.getBooleanExtra("record",false);
         boolean mic=intent.getBooleanExtra("mic",false);
         int pos=intent.getIntExtra("pos",0), duration=intent.getIntExtra("duration",0);
+        int seconds=intent.getIntExtra("seconds",5),mode=intent.getIntExtra("mode",-1);
         String info=time(pos)+" / "+time(duration)+(paused?" · พัก":record?" · กำลังอัด":" · กำลังเล่น")+
             (mic?(paused?" · พักไมค์":" · เปิดไมค์"):"");
+        if(mode>=0)info+=mode==1?" · ดนตรี":" · ต้นฉบับ";
         Intent open=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Notification.Builder n=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Vocaline · "+intent.getStringExtra("title"))
             .setContentText(info).setProgress(duration,pos,false).setOngoing(true).setOnlyAlertOnce(true)
             .setShowWhen(false).setContentIntent(PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_IMMUTABLE));
-        if(!record)n.addAction(button("prev","−5 วิ",android.R.drawable.ic_media_rew));
+        n.addAction(button("prev","−"+seconds+" วิ",android.R.drawable.ic_media_rew));
         n.addAction(button("toggle",paused?"เล่นต่อ":"พัก",paused?android.R.drawable.ic_media_play:android.R.drawable.ic_media_pause));
-        if(!record)n.addAction(button("next","+5 วิ",android.R.drawable.ic_media_ff));
+        n.addAction(button("next","+"+seconds+" วิ",android.R.drawable.ic_media_ff));
+        if(mode>=0)n.addAction(button("backing",mode==1?"เปิดเสียงร้องต้นฉบับ":"ใช้ดนตรีล้วน",
+            mode==1?R.drawable.vocals:R.drawable.instrumental));
         n.addAction(button("end",record?"หยุดและบันทึก":"หยุด",android.R.drawable.ic_delete));
-        int count=record?2:4;
+        int count=mode>=0?5:4;
         Notification.MediaStyle style=new Notification.MediaStyle();
-        style.setShowActionsInCompactView(count==2?new int[]{0,1}:new int[]{0,1,3});
+        style.setShowActionsInCompactView(new int[]{1,count-2,count-1});
         Notification notification=n.setStyle(style).build();
         try{
             if(!running || mic!=microphone){
