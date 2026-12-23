@@ -91,6 +91,7 @@ $('record').onclick=async()=>{
     if(!source)start()
     if(!source)throw Error('กรุณารอให้เพลงโหลดเสร็จ')
     const startTime=ctx.currentTime
+    if($('backing'))data.sync={id:songId,offset:startTime-origin,loop,a:A,b:B}
     recorder.start(1000)
     const timer=setInterval(()=>info('กำลังอัด '+time(ctx.currentTime-startTime)),500)
     recording={start:startTime,recorder,data,autoMic,timer,track:{origin,loop,a:A,b:B,notes,harmony}}
@@ -113,7 +114,7 @@ async function playTake(id){
   const audio=await ctx.decodeAudioData(await data.audio.arrayBuffer())
   stop()
   micOff()
-  review={song,notes,harmony,take,center,A,B,loop,pos,shift:$('shift').value,
+  review={data,song,notes,harmony,take,center,A,B,loop,pos,shift:$('shift').value,
     title:$('title').textContent,status:$('status').textContent}
   song=audio
   // Keep the entire microphone recording and delay the graph to match it.
@@ -136,7 +137,7 @@ async function playTake(id){
     label.style.color='#bdaaff'
     $('ref').parentElement.after(label)
   }
-  $('return').hidden=false
+  $('exportTake').hidden=$('return').hidden=false
   $('record').hidden=$('history').hidden=true
   lockPractice(true)
   $('takes').close()
@@ -154,7 +155,7 @@ $('return').onclick=()=>{
   $('title').textContent=saved.title
   statusText(saved.status)
   if($('harmony'))$('harmony').hidden=!harmony
-  $('return').hidden=true
+  $('exportTake').hidden=$('return').hidden=true
   $('record').hidden=$('history').hidden=false
   lockPractice(false)
   info('อัดเฉพาะไมค์พร้อมกราฟ · เก็บในเครื่อง')

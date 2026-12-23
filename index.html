@@ -10,10 +10,28 @@
 <div class="row recorder">
 <button id="record" aria-pressed="false">● อัดเสียง</button>
 <button id="history">เสียงที่อัดไว้</button>
+<button id="exportTake" class="primary" hidden>ส่งออกไฟล์</button>
 <button id="return" hidden>กลับไปซ้อม</button>
 <small id="recInfo" role="status">อัดเฉพาะไมค์พร้อมกราฟ · เก็บในเครื่อง</small>
 </div>
 <dialog id="takes"><div class="row spread"><strong>เสียงที่อัดไว้</strong><button id="closeTakes">ปิด</button></div><div id="takeList"></div></dialog>
+<dialog id="exports" aria-label="ส่งออกไฟล์">
+<div class="row spread"><strong>ส่งออกไฟล์</strong><button id="closeExport">ปิด</button></div>
+<p id="exportTitle"></p>
+<label>ช่วงเวลา <select id="scope"><option value="all">ทั้งรายการ</option><option value="section">เลือกช่วง A–B</option><option value="view">ช่วงกราฟที่เห็น</option></select></label>
+<div class="row"><label>A (วินาที) <input id="from" type="number" min="0" step=".01"></label>
+<label>B (วินาที) <input id="to" type="number" min="0" step=".01"></label></div>
+<fieldset><legend>กราฟทำนอง</legend><button id="png">รูปภาพ PNG</button> <button id="pdf">เอกสาร PDF</button></fieldset>
+<fieldset><legend>เสียงร้อง</legend>
+<select id="mixMode" aria-label="รูปแบบเสียง"><option value="voice">เสียงตัวเอง</option><option value="originalBacking">เสียงตัวเอง + ดนตรี</option><option value="original">เสียงตัวเอง + ต้นฉบับ</option></select>
+<small id="mixHint"></small>
+<label>เสียงตัวเอง <input id="voiceGain" type="range" value="100"><output></output></label>
+<label>เสียงเพลง <input id="musicGain" type="range" value="45"><output></output></label>
+<button id="preview">ฟังตัวอย่าง</button> <button id="wav" class="primary">บันทึก WAV</button>
+<audio controls hidden id="previewAudio"></audio>
+</fieldset>
+<small role="status" id="exportStatus"></small>
+</dialog>
 <main>
 <div class="row spread"><div class="row"><span style="color:#82ebcb">━ ทำนอง <b id="ref"></b></span><span style="color:#ffce84">━ เสียงคุณ <b id="voice"></b> <span id="difference"></span></span></div><b id="clock"></b></div>
 <canvas aria-label="กราฟระดับเสียงตามเวลา คลิกเพื่อเลือกตำแหน่ง"></canvas>
@@ -32,5 +50,5 @@
 <small>ถ้าเสียงที่ร้องตรงจังหวะแต่เส้นเหลืองมาช้า ให้เพิ่มค่านี้ทีละน้อย มีผลกับเสียงที่ร้องหลังปรับเท่านั้น</small>
 </details>
 <footer><span>ใส่หูฟัง กด A ที่ต้นท่อนและ B ที่ท้ายท่อน แล้วเปิดวนซ้ำ</span><span>การเลื่อนอ็อกเทฟมีผลเฉพาะกราฟทำนอง</span></footer>
-<script src="src/pitch.js"></script><script src="src/audio.js"></script><script src="src/viewport.js"></script><script src="src/studio.js"></script><script src="src/library.js"></script><script src="src/recording.js"></script>
+<script src="src/pitch.js"></script><script src="src/audio.js"></script><script src="src/viewport.js"></script><script src="src/studio.js"></script><script src="src/library.js"></script><script src="src/recording.js"></script><script src="src/export.js"></script>
 </html>

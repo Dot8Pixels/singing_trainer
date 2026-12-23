@@ -2,6 +2,8 @@ package app.vocaline;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.util.Base64;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,6 +15,80 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private WebView web;
     private PermissionRequest pending;
+    private final ExportFiles files=new ExportFiles();
+
+    // Only the local app is served. File destinations are chosen by Android's picker.
+    private final class ExportFiles {
+        private File temp;
+        private OutputStream output;
+        private Intent picker;
+        private boolean waiting;
+        private final String pendingFile="pending-export.tmp";
+        synchronized void restore(){
+            File file=new File(getFilesDir(),pendingFile);
+            if(file.isFile()){temp=file;waiting=true;}
+        }
+        @JavascriptInterface public synchronized boolean begin(String name,String type){
+            if(waiting || !name.matches("Vocaline-[a-zA-Z0-9.\\-]+") ||
+               !Arrays.asList("image/png","application/pdf","audio/wav").contains(type))return false;
+            discard();
+            try{
+                temp=new File(getFilesDir(),pendingFile);
+                output=new BufferedOutputStream(new FileOutputStream(temp));
+                picker=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(type).putExtra(Intent.EXTRA_TITLE,name);
+                return true;
+            }catch(IOException e){discard();return false;}
+        }
+        @JavascriptInterface public synchronized boolean append(String chunk){
+            if(output==null || chunk.length()>262144)return false;
+            try{output.write(Base64.decode(chunk,Base64.NO_WRAP));return true;}
+            catch(IOException|IllegalArgumentException e){discard();return false;}
+        }
+        @JavascriptInterface public synchronized void finish(){
+            if(output==null)return;
+            try{output.close();output=null;waiting=true;}
+            catch(IOException e){discard();report(false);return;}
+            runOnUiThread(()->{
+                try{startActivityForResult(picker,22);}
+                catch(RuntimeException e){discard();report(false);}
+            });
+        }
+        synchronized void discard(){
+            if(output!=null)try{output.close();}catch(IOException ignored){}
+            if(temp!=null)temp.delete();
+            output=null;temp=null;waiting=false;
+        }
+        synchronized void destroy(){
+            if(!waiting || isFinishing())discard();
+        }
+        void report(boolean ok){
+            runOnUiThread(()->{
+                if(!isDestroyed())web.evaluateJavascript("window.exportResult?.('"+
+                    (ok?"บันทึกไฟล์แล้ว":"ไม่ได้บันทึกไฟล์")+"')",null);
+            });
+        }
+        synchronized void copy(Uri uri){
+            boolean ok=false;
+            if(uri!=null && temp!=null && "content".equals(uri.getScheme())){
+                try(InputStream in=new FileInputStream(temp);
+                    OutputStream out=getContentResolver().openOutputStream(uri)){
+                    if(out!=null){
+                        byte[] buffer=new byte[65536];
+                        int n;
+                        while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+                        ok=true;
+                    }
+                }catch(IOException|RuntimeException e){ok=false;}
+            }
+            discard();
+            report(ok);
+        }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==22)new Thread(()->files.copy(result==RESULT_OK && data!=null?data.getData():null)).start();
+    }
 
     private boolean local(Uri uri) {
         return "https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getAuthority());
@@ -20,7 +96,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        files.restore();
+        if(state==null)files.discard();
         web=new WebView(this);
+        web.addJavascriptInterface(files,"VocalineFiles");
         setContentView(web);
         web.setKeepScreenOn(true);
         WebSettings settings=web.getSettings();
@@ -73,7 +152,7 @@ public final class MainActivity extends Activity {
         else req.deny();
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){d.close();return true}return false})()",handled->{
+        web.evaluateJavascript("(function(){const d=document.querySelector('dialog[open]');if(d){if(!window.exportBusy)d.close();return true}return false})()",handled->{
             if(!"true".equals(handled)){
                 if(web.canGoBack())web.goBack();
                 else finish();
@@ -88,6 +167,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart(){super.onStart();web.onResume();}
     @Override protected void onDestroy(){
         if(pending!=null)pending.deny();
+        files.destroy();
         web.destroy();
         super.onDestroy();
     }

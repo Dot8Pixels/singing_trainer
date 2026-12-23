@@ -340,6 +340,14 @@ async function openPractice(track){
     const mix=await decodeTrack(track.original)
     delete track.original
     let backing
+    track.audioFor=async mode=>{
+      if(mode==='original')return mix
+      if(!backing){
+        backing=await decodeTrack(track.originalBacking)
+        delete track.originalBacking
+      }
+      return backing
+    }
     song=mix
     A=0
     loop=false
@@ -357,7 +365,7 @@ async function openPractice(track){
         button.disabled=true
         button.textContent='กำลังโหลดดนตรี…'
         try{
-          backing=await decodeTrack(track.originalBacking)
+          await track.audioFor('originalBacking')
           if(!button.isConnected)return
           delete track.originalBacking
         }catch{
