@@ -54,4 +54,15 @@ function analyze({data:{samples,rate}}){
 function connectsPitch(frames, semitones) {
   return frames===1 ? semitones<=7 : frames<=4 && semitones<=3
 }
-if(typeof module!=='undefined') module.exports=Object.assign(pitch,{connectsPitch})
+// In the dual view, compare against the nearer detected line at the same time.
+function pitchDifference(voice,lead,other,shift){
+  if(!Number.isFinite(voice))return null
+  let delta=null
+  for(const target of [lead,other]){
+    if(!Number.isFinite(target))continue
+    const d=voice-target-shift
+    if(delta===null || Math.abs(d)<Math.abs(delta))delta=d
+  }
+  return delta===null?null:Math.round(delta*100)
+}
+if(typeof module!=='undefined') module.exports=Object.assign(pitch,{connectsPitch,pitchDifference})

@@ -20,6 +20,10 @@ function mountLibrary(){
   open.id='library-open'
   open.textContent='♫ คลังเพลง'
   $('load').before(open)
+  if(document.documentElement.hasAttribute('data-player')){
+    $('load').hidden=true
+    open.className='primary'
+  }
   const search=dialog.querySelector('input')
   const list=$('songs')
   const catalog=document.createElement('script')

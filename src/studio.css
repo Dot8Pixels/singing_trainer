@@ -26,3 +26,27 @@ nav [aria-pressed=true]{background:#ffce84;color:#14322b}
 aside{background:white;border:1px solid #dde2dc;padding:17px 22px;border-radius:17px;margin:20px 0}
 footer{align-items:baseline}
 @media(max-width:640px){main,aside{padding:14px}button,select{padding:8px 11px}nav,.row{gap:9px}header small{display:none}}
+details{margin:0 0 18px;padding:12px 16px;background:#fff;border:1px solid #dde2dc;border-radius:14px}
+summary{cursor:pointer;font-weight:600}
+.settings{margin:12px 0}
+.settings label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+output{min-width:115px;font-variant-numeric:tabular-nums}
+button,select,summary,input{touch-action:manipulation}
+button,select{min-height:44px}
+#seek{height:24px}
+:focus-visible{outline:3px solid #d68322;outline-offset:3px}
+@media(max-width:640px){
+  nav .row{flex:1 0 100%;gap:6px}
+  nav button{flex:1;padding:7px 5px;font-size:14px}
+  #play{min-width:75px}
+  aside label{display:flex;align-items:center;justify-content:space-between;width:100%}
+  aside button,aside>select{flex:1}
+  header{padding:14px 0}
+  section{margin:14px 0}
+  #library-open,#load{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  canvas{height:48vh;margin:4px 0}
+  main{padding:10px 14px}
+  nav{margin-top:3px;padding-top:6px}
+}

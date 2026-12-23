@@ -6,6 +6,18 @@ function songId(title){
   return title.split('·')[0].normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu,'_').replace(/^_+|_+$/g,'')
 }
 const write=(file,value)=>fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n')
+function validateTrack(track,id){
+  const {title,center,start,melody,duet}=track
+  if(typeof title!=='string'||!title.trim()||!Number.isFinite(center)||
+     !Number.isFinite(start)||start<0||!Array.isArray(melody)||start*25>=melody.length)
+    throw Error('Invalid song metadata or start time: '+id)
+  for(const line of duet?[melody,duet.main,duet.harmony]:[melody]){
+    if(!Array.isArray(line)||line.length!==melody.length||
+       !line.every(n=>n===null||(Number.isFinite(n)&&n>=0&&n<=127)))
+      throw Error('Invalid pitch data or timeline: '+id)
+  }
+  if(!track.original||!track.originalBacking)throw Error('Missing song audio: '+id)
+}
 function rebuild(){
   fs.mkdirSync(root,{recursive:true})
   const cache=path.join(root,'.cache')
@@ -34,9 +46,8 @@ function rebuild(){
       originalBacking:read('instrumental.mp3').toString('base64')}
     if(fs.existsSync(path.join(folder,'duet.json'))){
       data.duet=JSON.parse(read('duet.json'))
-      if([data.duet.main,data.duet.harmony].some(line=>line.length!==melody.length))
-        throw Error('Duet timeline mismatch: '+id)
     }
+    validateTrack(data,id)
     fs.writeFileSync(path.join(cache,'song-'+id+'.js'),'window.practiceTrack='+JSON.stringify(data))
     active.add('song-'+id+'.js')
   }
@@ -46,6 +57,7 @@ function rebuild(){
     if(file.startsWith('song-')&&file.endsWith('.js')&&valid(file.slice(5,-3))&&!active.has(file))
       fs.unlinkSync(path.join(cache,file))
   }
+  return entries
 }
-module.exports={root,write,rebuild,valid,songId}
+module.exports={root,write,rebuild,valid,songId,validateTrack}
 if(require.main===module)rebuild()

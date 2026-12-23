@@ -7,7 +7,18 @@ $('volume').oninput()
 let song=ctx.createBuffer(1,ctx.sampleRate*16,ctx.sampleRate)
 let notes=[],take=[],source,origin,pos=0,A=0,B=16,loop=false,center=56
 let harmony=null
-let stream,analyser,frame,last=-1
+let stream,disconnectMic,startedAt=0,firstFrame=0,micSession=0
+let pendingPaint=0
+let liveNote=null,liveIndex=-1
+function repaint(){
+  if(!pendingPaint)pendingPaint=requestAnimationFrame(draw)
+}
+new ResizeObserver(repaint).observe(canvas)
+document.addEventListener('change',repaint)
+$('delay').oninput=()=>{
+  $('delayValue').textContent=$('delay').value+' มิลลิวินาที'
+}
+$('zero').onclick=()=>{$('delay').value=0;$('delay').oninput()}
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const name=n=>n==null?'–':'C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[Math.round(n)%12]+(Math.floor(Math.round(n)/12)-1)
 const statusText=s=>$('status').textContent=s
@@ -25,16 +36,21 @@ function demo(){
   }
 }
 function markers(){
+  repaint()
   $('a').textContent='A '+A.toFixed(1)+' วิ'
   $('b').textContent='B '+B.toFixed(1)+' วิ'
   $('seek').max=song.duration
   pressed('loop',loop)
 }
 function stop(){
+  liveNote=null
+  liveIndex=-1
   if(source){ source.stop();source.disconnect();source=null }
+  repaint()
   $('play').textContent='▶ เล่น'
 }
 function start(){
+  if(document.hidden || $('play').disabled)return
   ctx.resume()
   stop()
   if(loop && (pos<A || pos>=B)) pos=A
@@ -45,43 +61,67 @@ function start(){
   source.loop=loop
   source.loopStart=A
   source.loopEnd=B
-  origin=ctx.currentTime-pos
-  source.start(0,pos)
+  startedAt=ctx.currentTime
+  origin=startedAt-pos
+  source.start(startedAt,pos)
   $('play').textContent='Ⅱ พัก'
 }
 function jump(t){
+  repaint()
   pos=Math.max(0,Math.min(song.duration,t))
+  if(loop && (pos<A || pos>=B)){loop=false;markers()}
   if(source) start()
 }
 $('play').onclick=()=>source?stop():start()
 $('reset').onclick=()=>jump(loop?A:0)
 $('seek').oninput=()=>jump(+$('seek').value)
-$('clear').onclick=()=>take=[]
+$('clear').onclick=()=>{take=[];firstFrame=ctx.currentTime;repaint()}
+$('bounds').onclick=()=>{
+  A=0;B=song.duration;loop=false
+  markers()
+  if(source)start()
+}
 for(const key of ['a','b','loop']) $(key).onclick=()=>{
   if(key==='loop') loop=!loop
-  else if(key==='a' && pos<B-.2) A=pos
-  else if(key==='b' && pos>A+.2) B=pos
+  else if(key==='a' && pos<=B-.2) A=pos
+  else if(key==='b' && pos>=A+.2) B=pos
   else return statusText('ตั้งจุด A ก่อนจุด B อย่างน้อย 0.2 วินาที')
   markers()
   if(source) start()
 }
 function micOff(){
+  liveNote=null
+  micSession++
+  disconnectMic?.()
+  disconnectMic=null
   stream?.getTracks().forEach(t=>t.stop())
-  stream=analyser=null
+  stream=null
   pressed('mic',false)
   $('mic').textContent='เปิดไมค์'
 }
 $('mic').onclick=async()=>{
   if(stream) return micOff()
   $('mic').disabled=true
+  const session=++micSession
   try{
     await ctx.resume()
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
-    analyser=ctx.createAnalyser()
-    analyser.fftSize=2048
-    frame=new Float32Array(analyser.fftSize)
-    ctx.createMediaStreamSource(stream).connect(analyser)
+    const media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
+    if(session!==micSession){media.getTracks().forEach(t=>t.stop());return}
+    stream=media
     stream.getAudioTracks()[0].onended=micOff
+    const release=await createMic(ctx,media,(stamp,note)=>{
+      if(!source || session!==micSession)return
+      const clock=stamp-Number($('delay').value)/1000
+      if(clock<Math.max(startedAt,firstFrame))return
+      const t=playbackTime(clock,origin,loop,A,B)
+      if(t>=0 && t<song.duration){
+        liveNote=note
+        liveIndex=Math.round(t*25)
+        take[liveIndex]=note
+      }
+    })
+    if(session!==micSession){release();return}
+    disconnectMic=release
     pressed('mic',true)
     $('mic').textContent='● ปิดไมค์'
   }catch{
@@ -89,7 +129,15 @@ $('mic').onclick=async()=>{
     statusText('ตรวจสอบไมค์และสิทธิ์การใช้งานในเบราว์เซอร์ แล้วลองอีกครั้ง')
   }finally{$('mic').disabled=false}
 }
-addEventListener('pagehide',micOff)
+function pauseSession(){
+  stop()
+  micOff()
+}
+addEventListener('pagehide',pauseSession)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseSession()
+  else repaint()
+})
 function extract(buffer){
   const code=pitch.toString()+'\nonmessage='+analyze.toString()
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
@@ -142,23 +190,23 @@ $('file').onchange=async()=>{
 let left=0,span=12,viewCenter=center
 canvas.onclick=e=>jump(left+span*(e.offsetX-40)/(canvas.clientWidth-50))
 function draw(){
-  requestAnimationFrame(draw)
+  pendingPaint=0
   if(source){
-    pos=ctx.currentTime-origin
-    if(loop && pos>=B) pos=A+(pos-A)%(B-A)
+    pos=playbackTime(ctx.currentTime,origin,loop,A,B)
     if(pos>=song.duration){pos=song.duration;stop()}
+    else repaint()
   }
   const idx=Math.round(pos*25), shift=+$('shift').value
-  if(source && analyser && idx!==last){
-    analyser.getFloatTimeDomainData(frame)
-    take[idx]=pitch(frame,ctx.sampleRate)
-  }
-  last=idx
   $('clock').textContent=time(pos)+' / '+time(song.duration)
   $('seek').value=pos
-  $('voice').textContent=name(take[idx])
+  // A captured frame arrives after its midpoint; show the latest measured note.
+  const measured=source && stream?liveNote:take[idx]
+  const at=source && stream?liveIndex:idx
+  $('voice').textContent=name(measured)
+  const cents=pitchDifference(measured,notes[at],harmony?.[at],shift)
+  $('difference').textContent=cents==null?'':(cents>0?'+':'')+cents+' เซนต์'
   $('ref').textContent=name(notes[idx]==null?null:notes[idx]+shift)
-  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio)
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
     canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)
   }
@@ -171,7 +219,7 @@ function draw(){
   const target=notes[idx]
   if(target!=null && Math.abs(target-viewCenter)>10 &&
      Math.abs(notes[idx-1]-target)<2 && Math.abs(notes[idx+1]-target)<2)
-    viewCenter+=Math.sign(target-viewCenter)
+    viewCenter=Math.round(target)-Math.sign(target-viewCenter)*8
   const mid=viewCenter+shift
   const y=n=>12+(mid+14-n)*(h-44)/28
   g.font='12px Consolas'
@@ -246,6 +294,7 @@ function setupDuet(track){
   $('ref').parentElement.after(legend)
   $('shift').parentElement.before(selector)
   selector.onchange=()=>{
+    repaint()
     const mode=selector.value
     harmony=mode==='both'?second:null
     legend.hidden=!harmony
@@ -260,26 +309,51 @@ function setupDuet(track){
   }
   selector.onchange()
 }
+async function decodeTrack(encoded){
+  if(Uint8Array.fromBase64)return ctx.decodeAudioData(Uint8Array.fromBase64(encoded).buffer)
+  const binary=atob(encoded)
+  const bytes=new Uint8Array(binary.length)
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+  return ctx.decodeAudioData(bytes.buffer)
+}
 async function openPractice(track){
   const button=document.createElement('button')
   button.id='backing'
   button.textContent='ใช้ดนตรีล้วน'
-  const decode=base64=>ctx.decodeAudioData(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)
   $('load').disabled=$('play').disabled=true
   statusText('กำลังโหลดเพลงซ้อม…')
   try{
-    const mix=await decode(track.original)
-    const backing=await decode(track.originalBacking)
+    const mix=await decodeTrack(track.original)
+    delete track.original
+    let backing
     song=mix
-    B=Math.min(mix.duration,backing.duration)
+    A=0
+    loop=false
+    take=[]
+    B=mix.duration
     pos=Math.min(track.start,B)
     notes=track.melody
     viewCenter=center=track.center
     $('title').textContent=track.title
     $('shift').value='-12'
     $('shift').parentElement.after(button)
-    button.onclick=()=>{
+    button.setAttribute('aria-pressed','false')
+    button.onclick=async()=>{
+      if(!backing){
+        button.disabled=true
+        button.textContent='กำลังโหลดดนตรี…'
+        try{
+          backing=await decodeTrack(track.originalBacking)
+          if(!button.isConnected)return
+          delete track.originalBacking
+        }catch{
+          button.textContent='ลองโหลดดนตรีอีกครั้ง'
+          return
+        }finally{button.disabled=false}
+      }
       song=song===mix?backing:mix
+      B=Math.min(song.duration,B)
+      markers()
       button.textContent=song===mix?'ใช้ดนตรีล้วน':'เปิดเสียงร้องต้นฉบับ'
       pressed('backing',song===backing)
       if(source) start()
@@ -311,4 +385,3 @@ if(songId && /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]*$/u.test(songId)){
 }
 else demo()
 markers()
-draw()

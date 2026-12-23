@@ -3,6 +3,9 @@
     "playwright-core": "^1.66.1"
   },
   "scripts": {
-    "test": "node tests/studio.test.js"
+    "test": "node tests/studio.test.js",
+    "test:library": "node tests/studio.test.js --practice --crossroads",
+    "test:player": "node tools/build-player.js && node tests/studio.test.js --practice --crossroads --player",
+    "build:player": "node tools/build-player.js"
   }
 }
