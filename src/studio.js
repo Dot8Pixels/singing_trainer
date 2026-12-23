@@ -44,6 +44,7 @@ function markers(){
   pressed('loop',loop)
 }
 function stop(){
+  finishRecording()
   liveNote=null
   liveIndex=-1
   if(source){ source.stop();source.disconnect();source=null }
@@ -91,6 +92,7 @@ for(const key of ['a','b','loop']) $(key).onclick=()=>{
   if(source) start()
 }
 function micOff(){
+  finishRecording()
   liveNote=null
   micSession++
   disconnectMic?.()
@@ -119,6 +121,7 @@ $('mic').onclick=async()=>{
         liveNote=note
         liveIndex=Math.round(t*25)
         take[liveIndex]=note
+        recordPitch(clock,note)
       }
     })
     if(session!==micSession){release();return}
@@ -188,7 +191,7 @@ $('file').onchange=async()=>{
   }finally{$('load').disabled=$('play').disabled=false}
 }
 let left=0,span=12,plannedNotes,plannedHarmony,viewAt
-canvas.onclick=e=>jump(left+span*(e.offsetX-40)/(canvas.clientWidth-50))
+canvas.onclick=e=>!recording && jump(left+span*(e.offsetX-40)/(canvas.clientWidth-50))
 function draw(){
   pendingPaint=0
   if(source){

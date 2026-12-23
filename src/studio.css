@@ -61,3 +61,12 @@ main>.row:first-child>.row>span:last-child{grid-column:3}
   main>.row:first-child>.row>span:last-child{grid-column:1/-1;white-space:nowrap}
   #clock{font-size:15px}
 }
+.recorder{margin:0 0 14px;gap:9px}
+#record{color:#a12b39;border-color:#e6b8bb}
+#record[aria-pressed=true]{color:white;background:#af273c}
+#takes{width:min(95vw,520px);max-height:80vh;border:0;border-radius:18px;color:inherit}
+#takes::backdrop{background:#102f29aa}
+#takeList>div{border-top:1px solid #dae3dd;padding:14px 0;overflow-wrap:anywhere}
+#takeList button{margin:8px 8px 0 0}
+#takeList small{display:block}
+@media(max-width:640px){.recorder button{font-size:14px}.recorder small{width:100%}}

@@ -25,6 +25,7 @@ public final class MainActivity extends Activity {
         web.setKeepScreenOn(true);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
