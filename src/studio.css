@@ -50,3 +50,14 @@ button,select{min-height:44px}
   main{padding:10px 14px}
   nav{margin-top:3px;padding-top:6px}
 }
+/* Reserve the readout rows so changing notes and cents never move the graph. */
+main>.row:first-child{display:grid;grid-template-columns:1fr auto}
+main>.row:first-child>.row{display:grid;grid-template-columns:125px auto 1fr}
+main>.row:first-child>.row>span:last-child{grid-column:3}
+#clock{white-space:nowrap}
+@media(max-width:800px){
+  main>.row:first-child{grid-template-columns:1fr;gap:2px}
+  main>.row:first-child>.row{grid-template-columns:1fr auto;gap:2px}
+  main>.row:first-child>.row>span:last-child{grid-column:1/-1;white-space:nowrap}
+  #clock{font-size:15px}
+}

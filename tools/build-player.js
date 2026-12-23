@@ -9,7 +9,7 @@ const project=path.dirname(root)
 const android=process.argv.includes('--android')
 const output=path.join(project,android?'android/build':'dist','player')
 const destination=file=>path.join(output,android?file.replace('library/.cache/','songs/'):file)
-const assets=['index.html','src/studio.css','src/audio.js','src/pitch.js',
+const assets=['index.html','src/studio.css','src/audio.js','src/viewport.js','src/pitch.js',
   'src/studio.js','src/library.js','library/.cache/catalog.js',
   ...entries.map(({id})=>'library/.cache/song-'+id+'.js')]
 let bytes=0

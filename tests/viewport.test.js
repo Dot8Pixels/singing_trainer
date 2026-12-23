@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict')
+const plan=require('../src/viewport')
+const steady=Array(450).fill(60)
+steady[100]=91
+const stable=plan([steady],60)
+assert.deepEqual(stable(4),{center:60,range:24})
+const high=steady.map((_,i)=>i>=200&&i<250?84:null)
+const view=plan([steady,high],60)
+assert.equal(view(3).range,24)
+assert.ok(view(5).range>24)
+assert.ok(view(8).center+view(8).range/2>=84)
+assert.equal(view(17).range,24)
+assert.deepEqual(view(9),view(9))
+const loop=plan([steady,high],60,[5,11])
+assert.deepEqual(loop(5),loop(10.99))
+for(let i=1;i<17*60;i++){
+  const a=view((i-1)/60),b=view(i/60)
+  assert.ok(Math.abs(a.center-b.center)<.25)
+  assert.ok(Math.abs(a.range-b.range)<.35)
+}
+console.log('Pitch viewport tests passed')

@@ -1,4 +1,5 @@
 const {chromium}=require('playwright-core')
+require('./viewport.test')
 const assert=require('node:assert/strict')
 const pitch=require('../src/pitch')
 assert.equal(pitch.pitchDifference(57.25,69,null,-12),25)
@@ -112,6 +113,14 @@ async function test(){
         assert.match(await page.textContent('#title'),/PURPEECH/)
         assert.equal(await page.inputValue('#duet'),'both')
         assert.ok(await page.evaluate(()=>harmony.slice(2000,2500).some(Number.isFinite)))
+        assert.ok(await page.evaluate(()=>{
+          const top=canvas.getBoundingClientRect().top
+          const label=document.querySelector('#difference')
+          label.textContent='+1234 เซนต์'
+          const stable=canvas.getBoundingClientRect().top===top
+          label.textContent=''
+          return stable
+        }))
         for(const mode of ['high','low','old','both']){
           await page.selectOption('#duet',mode)
           assert.ok(await page.evaluate(mode=>{

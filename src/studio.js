@@ -36,6 +36,7 @@ function demo(){
   }
 }
 function markers(){
+  plannedNotes=null
   repaint()
   $('a').textContent='A '+A.toFixed(1)+' วิ'
   $('b').textContent='B '+B.toFixed(1)+' วิ'
@@ -172,7 +173,6 @@ $('file').onchange=async()=>{
     if(!valid.length) return statusText('ตรวจไม่พบระดับเสียง ลองใช้ไฟล์ที่มีเสียงร้องชัดขึ้น')
     notes=result
     center=Math.round(valid[valid.length>>1])
-    viewCenter=center
     $('backing')?.remove()
     $('duet')?.remove()
     $('harmony')?.remove()
@@ -187,7 +187,7 @@ $('file').onchange=async()=>{
     statusText('เปิดไฟล์ไม่ได้ ลองใช้ไฟล์ WAV หรือ MP3')
   }finally{$('load').disabled=$('play').disabled=false}
 }
-let left=0,span=12,viewCenter=center
+let left=0,span=12,plannedNotes,plannedHarmony,viewAt
 canvas.onclick=e=>jump(left+span*(e.offsetX-40)/(canvas.clientWidth-50))
 function draw(){
   pendingPaint=0
@@ -212,19 +212,20 @@ function draw(){
   }
   g.setTransform(d,0,0,d,0,0)
   g.clearRect(0,0,w,h)
-  span=Math.min(song.duration,w<550?6:12)
-  left=Math.max(0,Math.min(song.duration-span,pos-span*.35))
+  span=Math.min(song.duration,w<550?8:12)
+  left=Math.max(0,Math.min(song.duration-span,pos-span*.3))
   const x=t=>40+(t-left)*(w-50)/span
-  // Follow sustained changes of register without chasing individual outliers.
-  const target=notes[idx]
-  if(target!=null && Math.abs(target-viewCenter)>10 &&
-     Math.abs(notes[idx-1]-target)<2 && Math.abs(notes[idx+1]-target)<2)
-    viewCenter=Math.round(target)-Math.sign(target-viewCenter)*8
-  const mid=viewCenter+shift
-  const y=n=>12+(mid+14-n)*(h-44)/28
+  if(plannedNotes!==notes || plannedHarmony!==harmony){
+    viewAt=planPitchView([notes,harmony],center,loop?[A,B]:null)
+    plannedNotes=notes
+    plannedHarmony=harmony
+  }
+  const view=viewAt(pos)
+  const mid=view.center+shift,half=view.range/2
+  const y=n=>12+(mid+half-n)*(h-44)/view.range
   g.font='12px Consolas'
   g.fillStyle='#a3bfb9'
-  for(let n=mid-14;n<=mid+14;n++){
+  for(let n=Math.ceil(mid-half);n<=mid+half;n++){
     const major=[0,4,7].includes(n%12)
     g.fillStyle=major?'#395554':'#203d3e'
     g.fillRect(40,y(n),w-40,1)
@@ -232,7 +233,7 @@ function draw(){
   }
   g.fillStyle='#a3bfb9'
   for(let i=Math.ceil(left);i<=left+span;i++)
-    if(x(i)<w-18) g.fillText(time(i),x(i)-12,h-4)
+    if(x(i)<w-18 && ((w-50)/span>=40 || i%2===0)) g.fillText(time(i),x(i)-12,h-4)
   g.save()
   g.beginPath();g.rect(40,0,w-40,h-22);g.clip()
   if(loop){
@@ -279,6 +280,16 @@ function draw(){
   trace(take,0,'#ffce84',3)
   g.fillStyle='white';g.fillRect(x(pos),0,1.5,h)
   g.restore()
+  if(measured!=null && Math.abs(measured-mid)>half){
+    const above=measured>mid
+    const u=Math.max(42,Math.min(w-84,x(pos)-40))
+    const v=above?0:h-46
+    g.fillStyle='#ffce84'
+    g.fillRect(u,v,80,23)
+    g.fillStyle='#132e30'
+    g.font='bold 15px sans-serif'
+    g.fillText((above?'↑ ':'↓ ')+name(measured),u+9,v+17)
+  }
 }
 function setupDuet(track){
   const {main,harmony:second}=track.duet
@@ -333,7 +344,7 @@ async function openPractice(track){
     B=mix.duration
     pos=Math.min(track.start,B)
     notes=track.melody
-    viewCenter=center=track.center
+    center=track.center
     $('title').textContent=track.title
     $('shift').value='-12'
     $('shift').parentElement.after(button)
