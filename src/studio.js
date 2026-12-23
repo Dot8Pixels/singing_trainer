@@ -226,7 +226,8 @@ function draw(){
   }
   g.setTransform(d,0,0,d,0,0)
   g.clearRect(0,0,w,h)
-  span=Math.min(song.duration,w<550?8:12)
+  const compact=document.body.classList.contains('floating')
+  span=Math.min(song.duration,compact?5:w<550?8:12)
   left=Math.max(0,Math.min(song.duration-span,pos-span*.3))
   const x=t=>40+(t-left)*(w-50)/span
   if(plannedNotes!==notes || plannedHarmony!==harmony){
@@ -236,20 +237,20 @@ function draw(){
   }
   const view=viewAt(pos)
   const mid=view.center+shift,half=view.range/2
-  const y=n=>12+(mid+half-n)*(h-44)/view.range
-  g.font='12px Consolas'
+  const y=n=>compact?6+(mid+half-n)*(h-12)/view.range:12+(mid+half-n)*(h-44)/view.range
+  g.font=compact?'10px sans-serif':'12px Consolas'
   g.fillStyle='#a3bfb9'
   for(let n=Math.ceil(mid-half);n<=mid+half;n++){
     const major=[0,4,7].includes(n%12)
     g.fillStyle=major?'#395554':'#203d3e'
     g.fillRect(40,y(n),w-40,1)
-    if(major){g.fillStyle='#a3bfb9';g.fillText(name(n),1,y(n)+4)}
+    if(major && (!compact || n%12===0)){g.fillStyle='#a3bfb9';g.fillText(name(n),1,y(n)+4)}
   }
   g.fillStyle='#a3bfb9'
-  for(let i=Math.ceil(left);i<=left+span;i++)
+  for(let i=Math.ceil(left);!compact && i<=left+span;i++)
     if(x(i)<w-18 && ((w-50)/span>=40 || i%2===0)) g.fillText(time(i),x(i)-12,h-4)
   g.save()
-  g.beginPath();g.rect(40,0,w-40,h-22);g.clip()
+  g.beginPath();g.rect(40,0,w-40,compact?h:h-22);g.clip()
   if(loop){
     g.fillStyle='#ffce8410';g.fillRect(x(A),0,x(B)-x(A),h)
     g.fillStyle='#ffce84'

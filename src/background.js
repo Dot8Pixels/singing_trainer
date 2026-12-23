@@ -4,6 +4,11 @@ let background=false, suspended=false
 const nativePractice=window.PracticeBackground
 function syncSession(){
   if(!nativePractice)return
+  if($('floating')){
+    $('floating').disabled=!source || !!review
+    $('floatState').textContent=suspended?'Ⅱ พัก':recording?'● REC':stream?'● MIC':'▶'
+    $('floatState').classList.toggle('capturing',!!recording && !suspended)
+  }
   if(!background || !source || review){
     nativePractice.end()
     return
@@ -50,6 +55,24 @@ if(nativePractice){
   end.hidden=true
   end.onclick=endPractice
   $('mic').after(button,end)
+  let pendingFloat=false
+  if(nativePractice.supportsFloating?.()){
+    const floating=document.createElement('button')
+    floating.id='floating'
+    floating.textContent='หน้าต่างลอย'
+    floating.disabled=true
+    button.after(floating)
+    const state=document.createElement('b')
+    state.id='floatState'
+    $('clock').before(state)
+    floating.onclick=()=>{
+      if(background)nativePractice.enterFloating()
+      else{
+        pendingFloat=true
+        nativePractice.enable()
+      }
+    }
+  }
   function setMode(enabled){
     background=enabled
     end.hidden=!enabled
@@ -61,8 +84,20 @@ if(nativePractice){
   }
   button.onclick=()=>background?setMode(false):nativePractice.enable()
   window.practiceCommand=action=>{
-    if(action==='enable')return setMode(true)
+    if(action==='compact'||action==='full'){
+      document.body.classList.toggle('floating',action==='compact')
+      repaint()
+      return
+    }
+    if(action==='floatingFailed')return statusText('เปิดหน้าต่างลอยไม่ได้ ตรวจสอบสิทธิ์ภาพซ้อนภาพในการตั้งค่า Android')
+    if(action==='enable'){
+      setMode(true)
+      if(pendingFloat && source && !review)nativePractice.enterFloating()
+      pendingFloat=false
+      return
+    }
     if(action==='failed'){
+      pendingFloat=false
       setMode(false)
       if(document.hidden)pauseSession()
       statusText('เริ่มซ้อมเบื้องหลังไม่ได้ ตรวจสอบสิทธิ์แจ้งเตือนและไมค์')

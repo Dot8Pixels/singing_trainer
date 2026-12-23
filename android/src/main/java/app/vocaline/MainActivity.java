@@ -2,6 +2,11 @@ package app.vocaline;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.graphics.drawable.Icon;
+import android.util.Rational;
 import android.content.Intent;
 import android.util.Base64;
 import android.content.pm.PackageManager;
@@ -15,7 +20,22 @@ public final class MainActivity extends Activity {
     private static final String ORIGIN="https://appassets.androidplatform.net";
     private WebView web;
     private PermissionRequest pending;
-    private boolean session;
+    private boolean session, paused;
+    private RemoteAction control(String action,String label,int icon){
+        Intent intent=new Intent(this,PracticeService.class).setAction(action);
+        return new RemoteAction(Icon.createWithResource(this,icon),label,label,
+            PendingIntent.getService(this,0,intent,PendingIntent.FLAG_IMMUTABLE));
+    }
+    private PictureInPictureParams floatingParams(){
+        RemoteAction toggle=paused?control("toggle","เล่นต่อ",android.R.drawable.ic_media_play)
+            :control("toggle","พัก",android.R.drawable.ic_media_pause);
+        return new PictureInPictureParams.Builder().setAspectRatio(new Rational(16,9))
+            .setActions(Arrays.asList(toggle,control("end","จบการซ้อม",android.R.drawable.ic_delete))).build();
+    }
+    @Override public void onPictureInPictureModeChanged(boolean floating,android.content.res.Configuration config){
+        super.onPictureInPictureModeChanged(floating,config);
+        command(floating?"compact":"full");
+    }
     void command(String action){
         if(!isDestroyed())web.evaluateJavascript("window.practiceCommand?.('"+action+"')",null);
     }
@@ -24,8 +44,21 @@ public final class MainActivity extends Activity {
         session=false;
         PracticeService.owner.clear();
         stopService(new Intent(this,PracticeService.class));
+        if(isInPictureInPictureMode())moveTaskToBack(true);
     }
     private final class Background {
+        @JavascriptInterface public boolean supportsFloating(){
+            return getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+        }
+        @JavascriptInterface public void enterFloating(){
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                try{
+                    if(session && enterPictureInPictureMode(floatingParams()))return;
+                }catch(IllegalStateException | SecurityException ignored){}
+                command("floatingFailed");
+            });
+        }
         @JavascriptInterface public void enable(){
             runOnUiThread(()->{
                 if(android.os.Build.VERSION.SDK_INT>=33 &&
@@ -49,6 +82,10 @@ public final class MainActivity extends Activity {
                     if(session)startService(intent);
                     else startForegroundService(intent);
                     session=true;
+                    if(paused!=pause){
+                        paused=pause;
+                        if(isInPictureInPictureMode())setPictureInPictureParams(floatingParams());
+                    }
                 }catch(RuntimeException e){command("failed");}
             });
         }

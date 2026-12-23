@@ -12,7 +12,8 @@
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <service android:name=".PracticeService" android:exported="false" android:foregroundServiceType="mediaPlayback|microphone"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize">
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
